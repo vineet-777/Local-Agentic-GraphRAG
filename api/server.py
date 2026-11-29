@@ -6,12 +6,12 @@ Serves the LangGraph engine + dynamic file upload/ingestion. Fully local.
 import asyncio
 import json
 import queue
-import shutil
 import sys
 import threading
 from pathlib import Path
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+from typing import Literal
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,6 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core.config import (
+    CORS_ORIGINS,
     is_lm_studio_running,
     is_db_ready,
     processing_status,
@@ -34,7 +35,7 @@ from core.config import (
     ROUTER_MODEL,
 )
 from core.engine import run_query, generate_suggested_inquiries
-from core.ingest import extract_text, chunk_documents, embed_chunks, ingest_files
+from core.ingest import extract_text, chunk_documents, embed_chunks
 from core.graph_builder import build_graph_from_chunks
 from api.auth import (
     UserAlreadyExistsError,
@@ -169,7 +170,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -181,6 +182,7 @@ app.add_middleware(
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000, description="The user's question")
     conversation_id: str | None = None
+    force_route: Literal["auto", "vector", "graph"] = "auto"
 
 
 class RenameConversationRequest(BaseModel):
@@ -239,6 +241,7 @@ async def _stream_query_response(
     user_id: int,
     conversation_id: str,
     title: str,
+    force_route: str | None = None,
 ) -> AsyncIterator[str]:
     events: queue.Queue[tuple[str, str | dict]] = queue.Queue()
     cancelled = threading.Event()
@@ -255,6 +258,7 @@ async def _stream_query_response(
                 query,
                 on_chunk=send_chunk,
                 cancel_event=cancelled,
+                force_route=force_route,
             )
         except Exception as exc:
             events.put(("error", f"Engine error: {exc}"))
@@ -447,26 +451,39 @@ async def upload_files(
     rejected = []
     saved_paths = []
 
+    uploads_root = UPLOADS_DIR.resolve()
+    uploads_root.mkdir(parents=True, exist_ok=True)
+
     for file in files:
-        ext = Path(file.filename).suffix.lower()
+        raw_name = file.filename or ""
+        safe_name = Path(raw_name.replace("\\", "/")).name
+        if not safe_name or safe_name in (".", ".."):
+            rejected.append({"file": raw_name, "reason": "Invalid filename"})
+            continue
+
+        ext = Path(safe_name).suffix.lower()
 
         # Validate extension
         if ext not in ALLOWED_EXTENSIONS:
-            rejected.append({"file": file.filename, "reason": f"Unsupported type: {ext}"})
+            rejected.append({"file": safe_name, "reason": f"Unsupported type: {ext}"})
             continue
 
         # Validate size
         content = await file.read()
         if len(content) > MAX_FILE_SIZE:
-            rejected.append({"file": file.filename, "reason": "File exceeds 100MB limit"})
+            rejected.append({"file": safe_name, "reason": "File exceeds 100MB limit"})
             continue
 
-        # Save to uploads/
-        save_path = UPLOADS_DIR / file.filename
+        # Save safely inside uploads/
+        save_path = (uploads_root / safe_name).resolve()
+        if not save_path.is_relative_to(uploads_root):
+            rejected.append({"file": safe_name, "reason": "Invalid upload path"})
+            continue
+
         with open(save_path, "wb") as f:
             f.write(content)
 
-        accepted.append(file.filename)
+        accepted.append(safe_name)
         saved_paths.append(save_path)
 
     if not saved_paths:
@@ -548,11 +565,17 @@ async def query_engine(
 
     append_message(user["id"], conversation_id, "user", request.query)
     # TODO: pass history to run_query
+    forced = None if request.force_route == "auto" else request.force_route
 
     if "text/event-stream" in http_request.headers.get("accept", "").lower():
         return StreamingResponse(
             _stream_query_response(
-                request.query, http_request, user["id"], conversation_id, title
+                request.query,
+                http_request,
+                user["id"],
+                conversation_id,
+                title,
+                force_route=forced,
             ),
             media_type="text/event-stream",
             headers={
@@ -562,7 +585,7 @@ async def query_engine(
         )
 
     try:
-        result = run_query(request.query)
+        result = run_query(request.query, force_route=forced)
         trace = result.get("reasoning_trace", [])
         append_message(
             user["id"], conversation_id, "assistant",

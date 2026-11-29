@@ -15,10 +15,10 @@ from openai import OpenAI
 # ─── Base Paths ──────────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
-DB_DIR = PROJECT_ROOT / "db"
+DB_DIR = Path(os.getenv("GRAPHRAG_DB_DIR") or str(PROJECT_ROOT / "db"))
 CHROMA_DIR = DB_DIR / "chromadb"
 GRAPH_PATH = DB_DIR / "graph.json"
-UPLOADS_DIR = PROJECT_ROOT / "uploads"
+UPLOADS_DIR = Path(os.getenv("GRAPHRAG_UPLOADS_DIR") or str(PROJECT_ROOT / "uploads"))
 
 # Ensure critical directories exist
 DB_DIR.mkdir(parents=True, exist_ok=True)
@@ -27,15 +27,25 @@ UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── LM Studio Configuration ─────────────────────────────────────────────────
 
-LM_STUDIO_BASE_URL = "http://localhost:1234/v1"
-LM_STUDIO_API_KEY = "lm-studio"
+LM_STUDIO_BASE_URL = os.getenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
+LM_STUDIO_API_KEY = os.getenv("LM_STUDIO_API_KEY", "lm-studio")
 
 client = OpenAI(base_url=LM_STUDIO_BASE_URL, api_key=LM_STUDIO_API_KEY)
 
 # Models tuned for AMD Radeon RX 6500M — 4GB VRAM, Q4_K_M quants
-ROUTER_MODEL = "google/gemma-4-e4b"
-SYNTHESISER_MODEL = "google/gemma-4-e4b"
-EMBEDDING_MODEL = "text-embedding-nomic-embed-text-v1.5"
+ROUTER_MODEL = os.getenv("GRAPHRAG_ROUTER_MODEL", "google/gemma-4-e4b")
+SYNTHESISER_MODEL = os.getenv("GRAPHRAG_SYNTHESISER_MODEL", "google/gemma-4-e4b")
+EMBEDDING_MODEL = os.getenv("GRAPHRAG_EMBEDDING_MODEL", "text-embedding-nomic-embed-text-v1.5")
+
+# Allowed CORS origins for FastAPI (comma-separated)
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "GRAPHRAG_CORS_ORIGINS",
+        "http://localhost:8501,http://127.0.0.1:8501",
+    ).split(",")
+    if origin.strip()
+]
 
 # LM Studio inference settings — Gemma 4 E4B supports 128K context,
 # but we keep limits tight for 4GB VRAM (AMD Radeon RX 6500M)
@@ -161,7 +171,7 @@ class ProcessingStatus:
                 "is_processing": False,
                 "stage": "done",
                 "progress": 1.0,
-                "message": f"✅ All files processed successfully!",
+                "message": "✅ All files processed successfully!",
             })
     
     def fail(self, error: str):
@@ -211,7 +221,7 @@ def is_db_ready() -> dict:
     graph_edges = 0
     if graph_exists:
         try:
-            with open(GRAPH_PATH, "r") as f:
+            with open(GRAPH_PATH, encoding="utf-8") as f:
                 g = json.load(f)
                 graph_nodes = len(g.get("nodes", []))
                 graph_edges = len(g.get("edges", []))

@@ -1,4 +1,4 @@
-﻿# Local GraphRAG â€” Complete Project Documentation
+# Local GraphRAG — Complete Project Documentation
 
 **Project Title:** Local GraphRAG — A Multi-Agent Graph-Augmented Retrieval System  
 **Tagline:** Upload documents, ask questions — 100% local, powered by GraphRAG + LM Studio  
@@ -30,7 +30,7 @@ Standard RAG systems retrieve context only through vector similarity, which work
 ### 2.1 Three-Layer Architecture
 
 ```
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+┌─────────────────────────────────────────────────────────┐
 │  FRONTEND (Streamlit)         ui/app.py                 │
 │  - Query Studio               - Knowledge Graph Explorer│
 │  - System health display      - Reasoning trace         │
@@ -749,24 +749,24 @@ scope reads and writes to the authenticated user.
 ### 6.1 State Machine Diagram
 
 ```
-         â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+         ┌──────────────┐
          │    START      │
          └──────┬───────┘
                 │
                 ▼
-    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-    â”‚   classify_query      â”‚  â† LLM call (Gemma 4, 128 tokens)
+    ┌───────────────────────┐
+    │   classify_query      │  ← LLM call (Gemma 4, 128 tokens)
     │   Reads: query        │
     │   Writes: route       │
     └───────────┬───────────┘
                 │
         route_decision()
-       â”Œâ”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”
+       ┌───────┴────────┐
        │                │
   route=="vector"  route=="graph"
        │                │
        ▼                ▼
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+┌──────────────┐ ┌──────────────┐
 │retrieve_vector│ │retrieve_graph │
 │Reads: query   │ │Reads: query   │
 │Writes: context│ │Writes: context│
@@ -775,14 +775,14 @@ scope reads and writes to the authenticated user.
        └───────┬────────┘
                │
                ▼
-    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-    â”‚   generate_answer     â”‚  â† LLM call (Gemma 4, 2048 tokens)
+    ┌───────────────────────┐
+    │   generate_answer     │  ← LLM call (Gemma 4, 2048 tokens)
     │   Reads: query,context│
     │   Writes: response    │
     └───────────┬───────────┘
                 │
                 ▼
-         â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+         ┌──────────────┐
          │     END       │
          └──────────────┘
 ```
@@ -978,7 +978,7 @@ Open `http://localhost:8501` in your browser.
 - [ ] LM Studio running on `localhost:1234`
 - [ ] Both models loaded (check `http://localhost:1234/v1/models`)
 - [ ] API server started without errors on port 8000
-- [ ] Streamlit UI shows green "â— LM Studio" badge
+- [ ] Streamlit UI shows green "● LM Studio" badge
 - [ ] Upload a test PDF → progress bar completes
 - [ ] Ask a test question → get answer with reasoning trace
 

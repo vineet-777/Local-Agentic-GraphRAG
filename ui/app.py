@@ -8,6 +8,7 @@ Air-Gapped Academic Retrieval & Knowledge Graph Workbench:
 - Air-Gapped Authentication & Multi-Conversation Session Management
 """
 
+import os
 import sys
 import json
 import html
@@ -24,9 +25,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from core.config import GRAPH_PATH as GRAPH_FILE_PATH
+
 # ─── Configuration ────────────────────────────────────────────────────────────
 
-API_BASE = "http://127.0.0.1:8000"
+API_BASE = os.getenv("GRAPHRAG_API_BASE", "http://127.0.0.1:8000").rstrip("/")
 API_QUERY = f"{API_BASE}/api/query"
 API_HEALTH = f"{API_BASE}/api/health"
 API_AUTH_SIGNUP = f"{API_BASE}/api/auth/signup"
@@ -37,8 +40,6 @@ API_CONVERSATIONS = f"{API_BASE}/api/conversations"
 API_UPLOAD = f"{API_BASE}/api/upload"
 API_UPLOAD_STATUS = f"{API_BASE}/api/upload-status"
 API_SUGGESTED_INQUIRIES = f"{API_BASE}/api/suggested-inquiries"
-
-GRAPH_FILE_PATH = PROJECT_ROOT / "db" / "graph.json"
 
 # ─── Page Configuration ───────────────────────────────────────────────────────
 
@@ -532,7 +533,7 @@ def load_graph_data() -> dict:
         return st.session_state.graph_cache
     if GRAPH_FILE_PATH.exists() and GRAPH_FILE_PATH.stat().st_size > 0:
         try:
-            with open(GRAPH_FILE_PATH, "r", encoding="utf-8") as f:
+            with open(GRAPH_FILE_PATH, encoding="utf-8") as f:
                 data = json.load(f)
                 st.session_state.graph_cache = data
                 return data
@@ -544,7 +545,7 @@ def _get_quick_fallback_suggestions() -> list[str]:
     doc_label = "the ingested documents"
     if GRAPH_FILE_PATH.exists():
         try:
-            with open(GRAPH_FILE_PATH, "r", encoding="utf-8") as f:
+            with open(GRAPH_FILE_PATH, encoding="utf-8") as f:
                 g = json.load(f)
                 for n in g.get("nodes", []):
                     src = n.get("properties", {}).get("source")
@@ -1169,7 +1170,7 @@ with tab_query:
         )
         if empty_suggestions:
             cols = st.columns(len(empty_suggestions))
-            for idx, (col, q) in enumerate(zip(cols, empty_suggestions)):
+            for idx, (col, q) in enumerate(zip(cols, empty_suggestions, strict=True)):
                 with col:
                     if st.button(q, key=f"sug_empty_{idx}", width="stretch"):
                         st.session_state.prompt_seed = q
@@ -1269,7 +1270,7 @@ with tab_query:
         active_suggestions = fetch_suggested_inquiries(allow_llm=False)
         if active_suggestions:
             cols = st.columns(len(active_suggestions))
-            for idx, (col, q) in enumerate(zip(cols, active_suggestions)):
+            for idx, (col, q) in enumerate(zip(cols, active_suggestions, strict=True)):
                 with col:
                     if st.button(q, key=f"sug_active_{idx}", width="stretch"):
                         st.session_state.prompt_seed = q
@@ -1630,13 +1631,26 @@ def render_knowledge_graph_tab():
             transform.k = Math.max(0.2, Math.min(3, transform.k * factor));
         });
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function showDetails(node) {
-            const incoming = data.edges.filter(e => e.target === node.id).map(e => (nodeMap[e.source] ? nodeMap[e.source].label : '?') + ' [' + e.relation + ']');
-            const outgoing = data.edges.filter(e => e.source === node.id).map(e => '[' + e.relation + '] ➔ ' + (nodeMap[e.target] ? nodeMap[e.target].label : '?'));
+            const incoming = data.edges
+                .filter(e => e.target === node.id)
+                .map(e => escapeHtml(nodeMap[e.source] ? nodeMap[e.source].label : '?') + ' [' + escapeHtml(e.relation) + ']');
+            const outgoing = data.edges
+                .filter(e => e.source === node.id)
+                .map(e => '[' + escapeHtml(e.relation) + '] ➔ ' + escapeHtml(nodeMap[e.target] ? nodeMap[e.target].label : '?'));
             
-            detailsBox.innerHTML = '<div style="font-weight:bold; color:#38bdf8; margin-bottom:4px;">' + node.label + '</div>' +
-                '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">Source Doc: ' + (node.source || 'Local Document') + '</div>' +
-                '<div style="font-size:11px; color:#cbd5e1;">Connections: <strong>' + node.connections + '</strong></div>' +
+            detailsBox.innerHTML = '<div style="font-weight:bold; color:#38bdf8; margin-bottom:4px;">' + escapeHtml(node.label) + '</div>' +
+                '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">Source Doc: ' + escapeHtml(node.source || 'Local Document') + '</div>' +
+                '<div style="font-size:11px; color:#cbd5e1;">Connections: <strong>' + Number(node.connections || 0) + '</strong></div>' +
                 (outgoing.length ? '<div style="font-size:10px; color:#10b981; margin-top:4px;">Outgoing: ' + outgoing.slice(0,3).join(', ') + '</div>' : '') +
                 (incoming.length ? '<div style="font-size:10px; color:#f59e0b; margin-top:2px;">Incoming: ' + incoming.slice(0,3).join(', ') + '</div>' : '');
             detailsBox.style.display = 'block';

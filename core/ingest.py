@@ -4,10 +4,8 @@ Extracts text from PDF/DOCX, chunks it, and embeds into ChromaDB.
 Designed for incremental ingestion — adds to existing collections, never overwrites.
 """
 
-import os
 import hashlib
 from pathlib import Path
-from typing import Optional
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -57,12 +55,10 @@ def extract_text_from_docx(file_path: Path) -> list[Document]:
     doc = DocxDocument(str(file_path))
     documents = []
     current_text = []
-    paragraph_count = 0
 
     for para in doc.paragraphs:
         if para.text.strip():
             current_text.append(para.text.strip())
-            paragraph_count += 1
         elif current_text:
             # Group paragraphs into logical sections
             documents.append(Document(
@@ -153,7 +149,7 @@ def embed_chunks(chunks: list[Document]) -> int:
     existing = vectorstore.get(ids=ids)
     existing_ids = set(existing.get("ids", []))
 
-    new_chunks = [c for c, cid in zip(chunks, ids) if cid not in existing_ids]
+    new_chunks = [c for c, cid in zip(chunks, ids, strict=True) if cid not in existing_ids]
     new_ids = [cid for cid in ids if cid not in existing_ids]
 
     if new_chunks:

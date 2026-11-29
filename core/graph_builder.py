@@ -7,7 +7,6 @@ then merges them into the persistent graph.json.
 import json
 import re
 import hashlib
-from pathlib import Path
 
 from langchain_core.documents import Document
 
@@ -30,7 +29,7 @@ def load_graph() -> dict:
     """Load existing graph from disk, or return empty structure."""
     if GRAPH_PATH.exists() and GRAPH_PATH.stat().st_size > 0:
         try:
-            with open(GRAPH_PATH, "r", encoding="utf-8") as f:
+            with open(GRAPH_PATH, encoding="utf-8") as f:
                 data = json.load(f)
             # Ensure correct structure
             if "nodes" in data and "edges" in data:
@@ -79,7 +78,7 @@ def extract_triples_from_chunk(chunk_text: str) -> list[dict]:
             temperature=0.0,  # Deterministic for structured extraction
         )
 
-        raw = res.choices[0].message.content.strip()
+        raw = (res.choices[0].message.content or "").strip()
 
         # Try to extract JSON from the response (LLM may wrap in markdown)
         json_match = re.search(r'\[.*\]', raw, re.DOTALL)

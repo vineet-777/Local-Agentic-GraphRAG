@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-agentic-graphrag"
+version = "2.0.0"
+description = "Fully-local dual-path Vector + Knowledge Graph RAG system powered by LM Studio and LangGraph."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".venv", ".venv_eval", "db", "db_bench", "uploads"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP"]
+ignore = [
+    "E402",  # sys.path bootstrap before local imports in entrypoints
+    "E501",  # long prompt strings and inline UI HTML/CSS
+    "B008",  # FastAPI Depends() in function defaults
+    "B904",  # existing HTTPException raises without from
+    "UP007", # keep existing Optional/Union annotations where present
+]
+
+[tool.pytest.ini_options]
+testpaths = ["benchmarks"]
+python_files = ["test_*.py"]

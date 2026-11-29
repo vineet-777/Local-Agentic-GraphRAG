@@ -1,25 +1,25 @@
-# 🧠 Local GraphRAG
+# Local Agentic GraphRAG
 
-A local GraphRAG multi-agent system. Upload your PDFs/DOCX files and get instant RAG + Knowledge Graph powered answers — **100% local**, powered by LM Studio.
+A local GraphRAG multi-agent system. Upload PDF or DOCX files and get dual-path **Vector RAG + Knowledge Graph** answers — **100% local**, powered by LM Studio and LangGraph.
 
 ## How It Works
 
-```
-Upload PDF/DOCX → Extract Text → Chunk → Embed (ChromaDB) + Build Graph (graph.json)
-                                              ↓
-              Query → [LangGraph Router] → Vector DB or Knowledge Graph
-                                         → LLM (LM Studio) → Answer + Reasoning Trace
+```text
+Upload PDF/DOCX -> Extract Text -> Chunk -> Embed (ChromaDB) + Build Graph (graph.json)
+                                                  |
+                  Query -> [LangGraph Router] -> Vector DB or Knowledge Graph
+                                              -> LLM (LM Studio) -> Answer + Reasoning Trace
 ```
 
 ## Architecture
 
-| Component | Technology | Model |
+| Component | Technology | Default Model |
 |---|---|---|
-| Router Agent | LM Studio | gemma-4-e4b-it |
-| Synthesiser | LM Studio | gemma-4-e4b-it |
-| Embeddings | LM Studio | nomic-embed-text-v1.5 |
+| Router Agent | LM Studio | `google/gemma-4-e4b` |
+| Synthesiser | LM Studio | `google/gemma-4-e4b` |
+| Embeddings | LM Studio | `text-embedding-nomic-embed-text-v1.5` |
 | Vector Store | ChromaDB | — |
-| Knowledge Graph | JSON (graph.json) | — |
+| Knowledge Graph | JSON (`graph.json`) | — |
 | Orchestration | LangGraph | — |
 | Backend API | FastAPI | — |
 | Frontend | Streamlit | — |
@@ -29,83 +29,103 @@ Upload PDF/DOCX → Extract Text → Chunk → Embed (ChromaDB) + Build Graph (g
 1. **Python 3.11+**
 2. **LM Studio** installed and running on `http://localhost:1234`
 3. Load these models in LM Studio:
-   - `gemma-4-e4b-it` — Router + Synthesiser (Q4_K_M GGUF recommended)
-   - `nomic-embed-text-v1.5` — Embeddings
+   - `google/gemma-4-e4b` — Router + Synthesiser (Q4_K_M GGUF recommended)
+   - `text-embedding-nomic-embed-text-v1.5` — Embeddings
 
-> **Hardware note:** Tuned for AMD Radeon RX 6500M (4GB VRAM). Context length is set to 8192 (Gemma 4 E4B supports 128K, capped for VRAM safety).
+> **Hardware note:** Defaults are tuned for 4 GB VRAM GPUs (e.g., AMD Radeon RX 6500M). `CONTEXT_LENGTH` defaults to `4096` for VRAM safety and all model/endpoint settings can be overridden via environment variables (see [`.env.example`](.env.example)).
 
 ## Quick Start
 
 ```bash
-# Install dependencies
+# 1. Create and activate a virtual environment
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# Terminal 1: Start the API server
+# 3. Optional: copy and customize environment overrides
+cp .env.example .env
+
+# 4. Terminal 1: Start the FastAPI backend
 python -m uvicorn api.server:app --host 127.0.0.1 --port 8000
 
-# Terminal 2: Start the Streamlit UI
+# 5. Terminal 2: Start the Streamlit UI
 streamlit run ui/app.py
 ```
+
+On Windows, you can also launch both terminals with `scripts\start_graphrag.bat`.
 
 Then:
 1. Open `http://localhost:8501` in your browser
 2. Create an account or sign in on the welcome screen
-3. Ask questions about indexed data in Query Studio
-4. Explore the persisted knowledge graph in Knowledge Graph Explorer
-
-The Streamlit UI does not include document upload or ingestion monitoring. The authenticated upload and status API endpoints remain available to API clients.
+3. Upload PDF/DOCX documents from the sidebar and monitor live ingestion progress
+4. Ask questions in **Query Studio** (with SSE streaming and reasoning trace) or inspect entities and triples in **Knowledge Graph Explorer**
 
 ## Project Structure
 
-```
-├── core/
-│   ├── config.py          # Centralized settings — single source of truth for all models
-│   ├── ingest.py          # PDF/DOCX extraction → chunking → ChromaDB
-│   ├── graph_builder.py   # LLM triple extraction → graph.json
-│   ├── retrievers.py      # Vector + Graph retriever logic
-│   └── engine.py          # LangGraph state machine
+```text
+├── .github/workflows/ci.yml   # Automated lint and offline unit/contract tests
+├── .streamlit/config.toml     # Streamlit dark engineering studio theme
 ├── api/
-│   └── server.py          # FastAPI (upload, query, health, status)
+│   ├── auth.py                # SQLite + Argon2 authentication and bearer sessions
+│   ├── chats.py               # Per-user persistent conversation & trace storage
+│   └── server.py              # FastAPI endpoints (auth, upload, SSE query, conversations)
+├── benchmarks/                # Isolated evaluation suite, datasets, and summary tables
+├── core/
+│   ├── config.py              # Centralized settings, prompts, and health checks
+│   ├── engine.py              # LangGraph routing, retrieval, streaming, and suggestions
+│   ├── graph_builder.py       # LLM triple extraction and graph.json merging
+│   ├── ingest.py              # PDF/DOCX extraction, chunking, and ChromaDB embedding
+│   └── retrievers.py          # VectorRetriever + GraphRetriever
+├── docs/
+│   ├── architecture.md        # Detailed system design & implementation notes
+│   └── vtu-project-report.md  # Academic project report
+├── scripts/
+│   └── start_graphrag.bat     # Windows two-terminal launcher
 ├── ui/
-│   └── app.py             # Streamlit frontend
-├── data/                  # Raw files (optional storage)
-├── db/                    # Persisted ChromaDB + graph.json
-│   ├── chromadb/
-│   └── graph.json
-├── uploads/               # Temporary upload staging (auto-cleaned)
-├── requirements.txt
+│   └── app.py                 # Streamlit frontend (Query Studio + Graph Explorer)
+├── .env.example               # Documented environment variable overrides
+├── pyproject.toml             # Project metadata, ruff, and pytest settings
+├── requirements.txt           # Runtime Python dependencies
+├── requirements-dev.txt       # Development & CI tooling (ruff, pytest, httpx)
 └── README.md
 ```
 
 ## API Endpoints
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/api/conversations` | GET | List the signed-in user's conversations (bearer token required) |
-| `/api/conversations/{id}` | GET | Load an owned conversation with message traces (bearer token required) |
-| `/api/conversations/{id}` | PATCH | Rename an owned conversation (bearer token required) |
-| `/api/conversations/{id}` | DELETE | Delete an owned conversation (bearer token required) |
-| `/api/auth/signup` | POST | Create an account and return a session token |
-| `/api/auth/signin` | POST | Authenticate and return a session token |
-| `/api/auth/me` | GET | Return the signed-in user (Bearer token required) |
-| `/api/auth/logout` | POST | Revoke the current session |
-| `/api/health` | GET | LM Studio + DB status |
-| `/api/upload` | POST | Upload PDF/DOCX files for processing (Bearer token required) |
-| `/api/upload-status` | GET | Poll processing progress (Bearer token required) |
-| `/api/query` | POST | Ask a question (Bearer token required) |
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/api/auth/signup` | `POST` | No | Create an account and return a bearer token |
+| `/api/auth/signin` | `POST` | No | Authenticate and return a bearer token |
+| `/api/auth/me` | `GET` | Bearer | Return the signed-in user |
+| `/api/auth/logout` | `POST` | Bearer | Revoke the current session |
+| `/api/conversations` | `GET` | Bearer | List the signed-in user's conversations |
+| `/api/conversations/{id}` | `GET` | Bearer | Load an owned conversation with message traces |
+| `/api/conversations/{id}` | `PATCH` | Bearer | Rename an owned conversation |
+| `/api/conversations/{id}` | `DELETE` | Bearer | Delete an owned conversation |
+| `/api/upload` | `POST` | Bearer | Upload PDF/DOCX files for background ingestion |
+| `/api/upload-status` | `GET` | Bearer | Poll background processing progress |
+| `/api/query` | `POST` | Bearer | Ask a question (JSON or `text/event-stream` SSE) |
+| `/api/suggested-inquiries` | `POST` | Bearer | Generate context-aware follow-up questions |
+| `/api/health` | `GET` | No | LM Studio connectivity + database readiness |
 
-Signup and sign-in return an opaque bearer token that expires after seven days. Send it as `Authorization: Bearer <token>` to protected endpoints. Passwords are stored as Argon2 hashes and account/session data is persisted locally in `db/auth.sqlite3`.
+Signup and sign-in return an opaque bearer token that expires after seven days. Passwords are stored as Argon2 hashes and account/session/chat data is persisted locally in `db/auth.sqlite3`.
 
-## Features
+> Accounts authenticate access to the local GraphRAG API. The indexed knowledge base (`db/chromadb/` and `db/graph.json`) is shared across accounts on a local installation.
 
-- **API-Based Ingestion**: Authenticated upload endpoints add data without overwriting existing records
-- **Persistent Chat History**: Per-user conversations with searchable sidebar history, rename, delete, and restored provenance traces
-- **Dual Retrieval**: Automatic routing between vector search and knowledge graph
-- **Reasoning Trace**: See exactly which path the AI took and what sources it used
-- **Processing Status API**: Poll background file-processing progress
-- **Cold Start Protection**: Clear error messages for missing services or data
-- **Persistent Storage**: All data survives app restarts (stored in `/db/`)
-- **Local Authentication**: SQLite accounts, Argon2 password hashing, expiring and revocable sessions
-- **100% Local**: All inference via LM Studio — no cloud, no API keys, no data leaves your machine
+## Development, Testing & Benchmarks
 
-> Accounts authenticate access to the local GraphRAG API. The knowledge base is shared by accounts on this local installation; it is not partitioned per user.
+```bash
+# Install dev tooling
+pip install -r requirements-dev.txt
+
+# Lint check
+ruff check .
+
+# Run offline API contract & benchmark unit tests
+python -m unittest discover -s benchmarks -p "test_*.py" -v
+```
+
+See [`benchmarks/results/evaluation_summary.md`](benchmarks/results/evaluation_summary.md) and [`benchmarks/results/table_7_3_measurements.md`](benchmarks/results/table_7_3_measurements.md) for benchmark methodology and recorded evaluation metrics.

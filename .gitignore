@@ -3,11 +3,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv_eval/
 venv/
 env/
 ENV/
 
-# Python tooling and build output
+# Python tooling, tests, and build output
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -33,36 +34,42 @@ logs/
 *.swp
 *~
 
-# Local secrets
+# Local secrets and environment
 .env
 .env.*
 !.env.example
 .streamlit/secrets.toml
 
-# Local GraphRAG runtime data
-/db/auth.sqlite3
-/db/chromadb/
-/db/graph.json
+# Local GraphRAG runtime data & databases
+/db/
+*.sqlite3
+*.db
 /data/*
 !/data/.gitkeep
 /uploads/*
 !/uploads/.gitkeep
 
-# Local canvas test/render artifacts
+# Streamlit local files (keep theme config)
+/.streamlit/*
+!.streamlit/config.toml
+
+# Benchmark isolation, dataset cache, and generated raw outputs
+/db_bench/
+/benchmarks/corpus_cache/
+/benchmarks/results.zip
+/benchmarks/results/*.json
+
+# Local scratch, drafts, and agent tooling
 /scratch/
 /test_canvas.html
 /test_canvas_out.png
-
-# Uncomment only if .agents contains machine-local skills
+Maj Last*.pdf
 /.agents/
+/.claude/
+CLAUDE.md
 
-# OS-generated files
+# IDE and OS-generated files
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-/.streamlit/*
-!.streamlit/config.toml
-/db
-/.claude/skills
-*.sqlite3
-
-CLAUDE.md

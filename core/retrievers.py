@@ -5,20 +5,14 @@ Dual retrieval: ChromaDB vector search + JSON Knowledge Graph traversal.
 
 import json
 import re
-import numpy as np
-from pathlib import Path
-from typing import Optional
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
 
 from core.config import (
     CHROMA_DIR,
     GRAPH_PATH,
     EMBEDDING_MODEL,
-    LM_STUDIO_BASE_URL,
-    LM_STUDIO_API_KEY,
     TOP_K,
     CHROMA_COLLECTION,
     client,
@@ -78,7 +72,7 @@ class VectorRetriever:
             embedding_function=self._embeddings,
         )
 
-    def query(self, text: str, k: Optional[int] = None) -> list[Document]:
+    def query(self, text: str, k: int | None = None) -> list[Document]:
         """
         Similarity-search against the vector store.
         
@@ -143,7 +137,7 @@ class GraphRetriever:
         if not GRAPH_PATH.exists():
             return {"nodes": [], "edges": []}
 
-        with open(GRAPH_PATH, "r", encoding="utf-8") as f:
+        with open(GRAPH_PATH, encoding="utf-8") as f:
             data = json.load(f)
 
         # Validate structure
@@ -203,7 +197,7 @@ class GraphRetriever:
         visited_edges = set()
         frontier = matched_node_ids.copy()
 
-        for hop in range(max_hops):
+        for _hop in range(max_hops):
             next_frontier = set()
             for node_id in frontier:
                 for edge in self._adjacency.get(node_id, []):
