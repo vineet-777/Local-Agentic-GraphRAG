@@ -7,7 +7,8 @@ import json
 import re
 import threading
 import time
-from typing import Callable, TypedDict, Literal
+from typing import TypedDict, Literal
+from collections.abc import Callable
 
 from langgraph.graph import StateGraph, START, END
 
@@ -34,6 +35,7 @@ class QueryState(TypedDict):
     """Shared state flowing through every node in the graph."""
     query: str                     # User's input question
     route: str                     # "vector" or "graph"
+    force_route: str | None        # Optional override: "vector", "graph", or None
     context: str                   # Retrieved context (from either source)
     response: str                  # Final LLM-generated answer
     reasoning_trace: list[dict]    # Step-by-step audit trail for the UI
@@ -50,6 +52,23 @@ def classify_query(state: QueryState) -> dict:
     Router Node: Uses the LLM to classify the query as 'vector' or 'graph'.
     This determines which retrieval path to take.
     """
+    forced = state.get("force_route")
+    if forced in ("vector", "graph"):
+        trace_entry = {
+            "step": "classify_query",
+            "route_chosen": forced,
+            "route_source": "forced",
+            "llm_raw_output": f"[forced:{forced}]",
+            "latency_sec": 0.0,
+            "description": f"Query route forced to '{forced}' path"
+            + (" (definitions/facts → Vector DB)" if forced == "vector"
+               else " (relationships/comparisons → Knowledge Graph)"),
+        }
+        return {
+            "route": forced,
+            "reasoning_trace": state.get("reasoning_trace", []) + [trace_entry],
+        }
+
     t0 = time.time()
 
     res = client.chat.completions.create(
@@ -61,7 +80,8 @@ def classify_query(state: QueryState) -> dict:
         max_tokens=ROUTER_MAX_TOKENS,
         temperature=TEMPERATURE,
     )
-    raw_route = res.choices[0].message.content.strip()
+    msg = res.choices[0].message
+    raw_route = (msg.content or getattr(msg, "reasoning_content", None) or "").strip()
 
     # Gemma 4 thinking mode may emit reasoning tokens before the final answer.
     # Extract the LAST occurrence of "vector" or "graph" (case-insensitive).
@@ -73,6 +93,7 @@ def classify_query(state: QueryState) -> dict:
     trace_entry = {
         "step": "classify_query",
         "route_chosen": route,
+        "route_source": "llm",
         "llm_raw_output": raw_route,
         "latency_sec": elapsed,
         "description": f"Query classified as '{route}' path"
@@ -148,6 +169,31 @@ def retrieve_graph(state: QueryState) -> dict:
     }
 
 
+def _open_generation_stream(system_prompt: str, query: str):
+    """Open a streaming chat completion with best-effort token usage reporting."""
+    kwargs = {
+        "model": SYNTHESISER_MODEL,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": query},
+        ],
+        "max_tokens": SYNTHESIS_MAX_TOKENS,
+        "temperature": TEMPERATURE,
+        "stream": True,
+    }
+    try:
+        return client.chat.completions.create(
+            **kwargs,
+            stream_options={"include_usage": True},
+        )
+    except Exception as exc:
+        status_code = getattr(exc, "status_code", None)
+        msg = str(exc).lower()
+        if isinstance(exc, TypeError) or status_code in (400, 422) or "stream_options" in msg or "include_usage" in msg:
+            return client.chat.completions.create(**kwargs)
+        raise
+
+
 def generate_answer(state: QueryState) -> dict:
     """
     Generator Node: Uses the LLM to synthesize a grounded answer from retrieved context.
@@ -155,6 +201,9 @@ def generate_answer(state: QueryState) -> dict:
     t0 = time.time()
 
     system_prompt = GENERATOR_SYSTEM_PROMPT.format(context=state["context"])
+    prompt_tokens = None
+    completion_tokens = None
+    total_tokens = None
 
     on_chunk = state.get("on_chunk")
     if on_chunk is None:
@@ -167,20 +216,16 @@ def generate_answer(state: QueryState) -> dict:
             max_tokens=SYNTHESIS_MAX_TOKENS,
             temperature=TEMPERATURE,
         )
-        answer = res.choices[0].message.content.strip()
+        answer = (res.choices[0].message.content or "").strip()
+        usage_obj = getattr(res, "usage", None)
+        if usage_obj is not None:
+            prompt_tokens = getattr(usage_obj, "prompt_tokens", None)
+            completion_tokens = getattr(usage_obj, "completion_tokens", None)
+            total_tokens = getattr(usage_obj, "total_tokens", None)
     else:
         answer_parts = []
         cancel_event = state.get("cancel_event")
-        with client.chat.completions.create(
-            model=SYNTHESISER_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": state["query"]},
-            ],
-            max_tokens=SYNTHESIS_MAX_TOKENS,
-            temperature=TEMPERATURE,
-            stream=True,
-        ) as stream:
+        with _open_generation_stream(system_prompt, state["query"]) as stream:
             finished = threading.Event()
             stream_cancelled = threading.Event()
             watcher = None
@@ -196,6 +241,17 @@ def generate_answer(state: QueryState) -> dict:
                 watcher.start()
             try:
                 for chunk in stream:
+                    chunk_usage = getattr(chunk, "usage", None)
+                    if chunk_usage is not None:
+                        pt = getattr(chunk_usage, "prompt_tokens", None)
+                        ct = getattr(chunk_usage, "completion_tokens", None)
+                        tt = getattr(chunk_usage, "total_tokens", None)
+                        if pt is not None:
+                            prompt_tokens = pt
+                        if ct is not None:
+                            completion_tokens = ct
+                        if tt is not None:
+                            total_tokens = tt
                     if not chunk.choices:
                         continue
                     text = chunk.choices[0].delta.content
@@ -219,6 +275,10 @@ def generate_answer(state: QueryState) -> dict:
         "latency_sec": elapsed,
         "description": f"Generated answer using {SYNTHESISER_MODEL} ({elapsed}s)",
     }
+    if prompt_tokens is not None or completion_tokens is not None or total_tokens is not None:
+        trace_entry["prompt_tokens"] = prompt_tokens
+        trace_entry["completion_tokens"] = completion_tokens
+        trace_entry["total_tokens"] = total_tokens
 
     return {
         "response": answer,
@@ -288,19 +348,26 @@ def run_query(
     query: str,
     on_chunk: Callable[[str], bool] | None = None,
     cancel_event: threading.Event | None = None,
+    force_route: str | None = None,
 ) -> dict:
     """
     Execute a full query through the LangGraph pipeline.
     
     Args:
         query: The user's question.
+        force_route: Optional routing override ('auto', 'vector', or 'graph').
         
     Returns:
         Final state dict with 'response', 'route', 'reasoning_trace', etc.
     """
+    if force_route not in (None, "auto", "vector", "graph"):
+        raise ValueError(f"Unsupported force_route: {force_route!r}")
+    normalized_force = None if force_route in (None, "auto") else force_route
+
     initial_state: QueryState = {
         "query": query,
         "route": "",
+        "force_route": normalized_force,
         "context": "",
         "response": "",
         "reasoning_trace": [],
@@ -326,7 +393,7 @@ def get_knowledge_context_summary() -> dict:
 
     if GRAPH_PATH.exists() and GRAPH_PATH.stat().st_size > 0:
         try:
-            with open(GRAPH_PATH, "r", encoding="utf-8") as f:
+            with open(GRAPH_PATH, encoding="utf-8") as f:
                 gdata = json.load(f)
                 nodes = gdata.get("nodes", [])
                 edges = gdata.get("edges", [])
@@ -505,7 +572,7 @@ def generate_suggested_inquiries(
             max_tokens=220,
             temperature=0.35,
         )
-        raw_output = res.choices[0].message.content.strip()
+        raw_output = (res.choices[0].message.content or "").strip()
         parsed = _parse_suggested_questions(raw_output, num_expected=num_suggestions)
         if len(parsed) >= num_suggestions:
             return {"suggestions": parsed[:num_suggestions], "context_type": context_type}

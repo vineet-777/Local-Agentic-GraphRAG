@@ -1,26 +1,26 @@
 ﻿# Local GraphRAG â€” Complete Project Documentation
 
-**Project Title:** Local GraphRAG â€” A Multi-Agent Graph-Augmented Retrieval System  
-**Tagline:** Upload documents, ask questions â€” 100% local, powered by GraphRAG + LM Studio  
+**Project Title:** Local GraphRAG — A Multi-Agent Graph-Augmented Retrieval System  
+**Tagline:** Upload documents, ask questions — 100% local, powered by GraphRAG + LM Studio  
 **Current LLM:** Gemma 4 E4B (Q4_K_M GGUF) via LM Studio  
 
 ---
 
 ## 1. Project Overview
 
-Local GraphRAG is a fully local, multi-agent Retrieval-Augmented Generation (RAG) system that combines traditional vector similarity search with a knowledge graph for dual-path retrieval. Authenticated API clients can submit PDF or DOCX documents; the system extracts text, chunks it, embeds the chunks into ChromaDB, and simultaneously constructs a JSON-based knowledge graph by extracting entity-relationship triples using an LLM. The Streamlit interface provides Query Studio and Knowledge Graph Explorer workspaces for querying and exploring indexed data. When a user asks a question, a LangGraph-orchestrated pipeline classifies the query, routes it to the appropriate retrieval backend (vector DB or knowledge graph), retrieves relevant context, and generates a grounded answer â€” all using locally-hosted models via LM Studio's OpenAI-compatible API.
+Local GraphRAG is a fully local, multi-agent Retrieval-Augmented Generation (RAG) system that combines traditional vector similarity search with a knowledge graph for dual-path retrieval. Authenticated API clients can submit PDF or DOCX documents; the system extracts text, chunks it, embeds the chunks into ChromaDB, and simultaneously constructs a JSON-based knowledge graph by extracting entity-relationship triples using an LLM. The Streamlit interface provides Query Studio and Knowledge Graph Explorer workspaces for querying and exploring indexed data. When a user asks a question, a LangGraph-orchestrated pipeline classifies the query, routes it to the appropriate retrieval backend (vector DB or knowledge graph), retrieves relevant context, and generates a grounded answer — all using locally-hosted models via LM Studio's OpenAI-compatible API.
 
 ### Core Problem
 
-Standard RAG systems retrieve context only through vector similarity, which works well for factual look-ups but fails for relational or comparative queries (e.g., "How does X relate to Y?"). Local GraphRAG solves this by adding a second retrieval path â€” a knowledge graph built from extracted triples â€” and an intelligent router that selects the best path per query.
+Standard RAG systems retrieve context only through vector similarity, which works well for factual look-ups but fails for relational or comparative queries (e.g., "How does X relate to Y?"). Local GraphRAG solves this by adding a second retrieval path — a knowledge graph built from extracted triples — and an intelligent router that selects the best path per query.
 
 ### Key Differentiators
 
 - **Dual retrieval:** Vector DB for factual queries, Knowledge Graph for relational queries
 - **LLM-powered routing:** A dedicated router agent classifies each query before retrieval
-- **Reasoning trace:** Every step (classify â†’ retrieve â†’ generate) is logged with latency and metadata, displayed with the corresponding query response
+- **Reasoning trace:** Every step (classify → retrieve → generate) is logged with latency and metadata, displayed with the corresponding query response
 - **Multi-agent orchestration:** LangGraph state machine coordinates four distinct processing nodes
-- **100% local:** All inference runs on LM Studio â€” no cloud APIs, no data leaves the machine
+- **100% local:** All inference runs on LM Studio — no cloud APIs, no data leaves the machine
 - **Dynamic ingestion:** Authenticated API clients can upload files at any time; data is additive and deduplicated
 
 ---
@@ -31,54 +31,54 @@ Standard RAG systems retrieve context only through vector similarity, which work
 
 ```
 â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚  FRONTEND (Streamlit)         ui/app.py                 â”‚
-â”‚  - Query Studio               - Knowledge Graph Explorerâ”‚
-â”‚  - System health display      - Reasoning trace         â”‚
-â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
-â”‚  BACKEND (FastAPI)            api/server.py              â”‚
-â”‚  - REST API endpoints         - Background task runner   â”‚
-â”‚  - Health checks              - File validation          â”‚
-â”‚  - CORS middleware                                       â”‚
-â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
-â”‚  CORE ENGINE                  core/                      â”‚
-â”‚  - config.py     â†’ Settings, prompts, health checks      â”‚
-â”‚  - engine.py     â†’ LangGraph state machine               â”‚
-â”‚  - ingest.py     â†’ Text extraction, chunking, embedding  â”‚
-â”‚  - graph_builder.py â†’ LLM triple extraction, graph merge â”‚
-â”‚  - retrievers.py â†’ Vector + Graph retrieval classes      â”‚
-â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
-â”‚  STORAGE                                                 â”‚
-â”‚  - db/chromadb/  â†’ Persisted vector embeddings           â”‚
-â”‚  - db/graph.json â†’ Knowledge graph (nodes + edges)       â”‚
-â”‚  - uploads/      â†’ Temporary file staging (auto-cleaned) â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-â”‚  EXTERNAL                                                â”‚
-â”‚  - LM Studio (localhost:1234) â†’ Gemma 4 E4B + nomic     â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+│  FRONTEND (Streamlit)         ui/app.py                 │
+│  - Query Studio               - Knowledge Graph Explorer│
+│  - System health display      - Reasoning trace         │
+├─────────────────────────────────────────────────────────┤
+│  BACKEND (FastAPI)            api/server.py              │
+│  - REST API endpoints         - Background task runner   │
+│  - Health checks              - File validation          │
+│  - CORS middleware                                       │
+├─────────────────────────────────────────────────────────┤
+│  CORE ENGINE                  core/                      │
+│  - config.py     → Settings, prompts, health checks      │
+│  - engine.py     → LangGraph state machine               │
+│  - ingest.py     → Text extraction, chunking, embedding  │
+│  - graph_builder.py → LLM triple extraction, graph merge │
+│  - retrievers.py → Vector + Graph retrieval classes      │
+├─────────────────────────────────────────────────────────┤
+│  STORAGE                                                 │
+│  - db/chromadb/  → Persisted vector embeddings           │
+│  - db/graph.json → Knowledge graph (nodes + edges)       │
+│  - uploads/      → Temporary file staging (auto-cleaned) │
+└─────────────────────────────────────────────────────────┘
+│  EXTERNAL                                                │
+│  - LM Studio (localhost:1234) → Gemma 4 E4B + nomic     │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ### 2.2 Ingestion Workflow
 
 ```
 An authenticated API client uploads PDF/DOCX
-    â”‚
-    â–¼
+    │
+    ▼
 POST /api/upload  (FastAPI validates file type + size)
-    â”‚
-    â–¼
+    │
+    ▼
 Background task: _process_uploaded_files()
-    â”‚
-    â”œâ”€â”€ For each file:
-    â”‚   â”œâ”€â”€ Stage 1: extract_text()        â†’ list[Document]
-    â”‚   â”œâ”€â”€ Stage 2: chunk_documents()     â†’ list[Document] with chunk_ids
-    â”‚   â””â”€â”€ Stage 3: embed_chunks()        â†’ ChromaDB (deduplicated by content hash)
-    â”‚
-    â””â”€â”€ For each file's chunks:
-        â””â”€â”€ Stage 4: build_graph_from_chunks()
-            â”œâ”€â”€ extract_triples_from_chunk() â†’ LLM call (Gemma 4, system+user role)
-            â”‚   â””â”€â”€ JSON regex extraction from LLM response
-            â”œâ”€â”€ merge_triples_into_graph()  â†’ Deduplicate nodes/edges
-            â””â”€â”€ save_graph()               â†’ db/graph.json
+    │
+    ├── For each file:
+    │   ├── Stage 1: extract_text()        → list[Document]
+    │   ├── Stage 2: chunk_documents()     → list[Document] with chunk_ids
+    │   └── Stage 3: embed_chunks()        → ChromaDB (deduplicated by content hash)
+    │
+    └── For each file's chunks:
+        └── Stage 4: build_graph_from_chunks()
+            ├── extract_triples_from_chunk() → LLM call (Gemma 4, system+user role)
+            │   └── JSON regex extraction from LLM response
+            ├── merge_triples_into_graph()  → Deduplicate nodes/edges
+            └── save_graph()               → db/graph.json
 
 Processing status is available through GET /api/upload-status for API clients
 ```
@@ -87,7 +87,7 @@ Processing status is available through GET /api/upload-status for API clients
 
 1. **Text Extraction** (`core/ingest.py`): PDF pages extracted via `pypdf.PdfReader`, DOCX paragraphs grouped into logical sections via `python-docx`. Each page/section becomes a `langchain_core.documents.Document` with metadata (source filename, page number, file type).
 
-2. **Chunking** (`core/ingest.py`): `RecursiveCharacterTextSplitter` splits documents into overlapping chunks (default 1000 chars, 200 overlap). Each chunk gets a deterministic `chunk_id` based on MD5 hash of content â€” this enables deduplication on re-upload.
+2. **Chunking** (`core/ingest.py`): `RecursiveCharacterTextSplitter` splits documents into overlapping chunks (default 1000 chars, 200 overlap). Each chunk gets a deterministic `chunk_id` based on MD5 hash of content — this enables deduplication on re-upload.
 
 3. **Embedding** (`core/ingest.py`): Chunks are embedded via LM Studio's `nomic-embed-text-v1.5` model through a custom `LMStudioEmbeddings` wrapper class. Stored in a persisted ChromaDB collection named `local_graphrag`. Existing chunk IDs are checked before embedding to avoid duplicates.
 
@@ -97,40 +97,40 @@ Processing status is available through GET /api/upload-status for API clients
 
 ```
 User types question in Streamlit chat
-    â”‚
-    â–¼
+    │
+    ▼
 POST /api/query  (FastAPI pre-flight: check LM Studio + DB)
-    â”‚
-    â–¼
-run_query() â†’ LangGraph state machine
-    â”‚
-    â–¼
+    │
+    ▼
+run_query() → LangGraph state machine
+    │
+    ▼
 Node 1: classify_query
-    â”œâ”€â”€ LLM call: Gemma 4 (system=ROUTER_SYSTEM_PROMPT, user=query)
-    â”œâ”€â”€ max_tokens=128, temperature=0.2
-    â”œâ”€â”€ Response parsed: re.findall(r'\b(vector|graph)\b') â†’ take LAST match
-    â””â”€â”€ Output: route="vector" or "graph"
-    â”‚
-    â–¼
+    ├── LLM call: Gemma 4 (system=ROUTER_SYSTEM_PROMPT, user=query)
+    ├── max_tokens=128, temperature=0.2
+    ├── Response parsed: re.findall(r'\b(vector|graph)\b') → take LAST match
+    └── Output: route="vector" or "graph"
+    │
+    ▼
 Conditional Edge: route_decision()
-    â”œâ”€â”€ if route == "graph" â†’ retrieve_graph
-    â””â”€â”€ else â†’ retrieve_vector
-    â”‚
-    â–¼ (one of two paths)
+    ├── if route == "graph" → retrieve_graph
+    └── else → retrieve_vector
+    │
+    ▼ (one of two paths)
 Node 2a: retrieve_vector                    Node 2b: retrieve_graph
-â”œâ”€â”€ VectorRetriever.query()                 â”œâ”€â”€ GraphRetriever.query()
-â”œâ”€â”€ ChromaDB similarity_search (top_k=5)    â”œâ”€â”€ Keyword matching on node labels
-â”œâ”€â”€ Returns scored document chunks           â”œâ”€â”€ BFS traversal (max 2 hops)
-â””â”€â”€ format_context() â†’ string               â””â”€â”€ format_context() â†’ string
-    â”‚                                            â”‚
-    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                     â–¼
+├── VectorRetriever.query()                 ├── GraphRetriever.query()
+├── ChromaDB similarity_search (top_k=5)    ├── Keyword matching on node labels
+├── Returns scored document chunks           ├── BFS traversal (max 2 hops)
+└── format_context() → string               └── format_context() → string
+    │                                            │
+    └────────────────┬───────────────────────────┘
+                     ▼
 Node 3: generate_answer
-    â”œâ”€â”€ LLM call: Gemma 4 (system=GENERATOR_SYSTEM_PROMPT+context, user=query)
-    â”œâ”€â”€ max_tokens=2048, temperature=0.2
-    â””â”€â”€ Output: response=answer string
+    ├── LLM call: Gemma 4 (system=GENERATOR_SYSTEM_PROMPT+context, user=query)
+    ├── max_tokens=2048, temperature=0.2
+    └── Output: response=answer string
 
-    â–¼
+    ▼
 Answer chunks stream from LM Studio through the existing endpoint to Streamlit
 Final route + reasoning_trace metadata is sent when generation completes
 ```
@@ -147,7 +147,7 @@ All three LLM agent roles use Gemma 4 E4B's native `system` role in the messages
 
 ## 3. Module-by-Module Breakdown
 
-### 3.1 `core/config.py` â€” Centralized Configuration
+### 3.1 `core/config.py` — Centralized Configuration
 
 **Purpose:** Single source of truth for all model names, API endpoints, file paths, prompt templates, inference settings, processing status tracking, and health check utilities.
 
@@ -178,10 +178,10 @@ All three LLM agent roles use Gemma 4 E4B's native `system` role in the messages
 
 #### Prompt Templates
 
-- `ROUTER_SYSTEM_PROMPT` â€” Instructs Gemma 4 to classify queries as `vector` or `graph` with reasoning
-- `GENERATOR_SYSTEM_PROMPT` â€” Instructs answer generation from context with `{context}` placeholder
-- `TRIPLE_EXTRACTION_SYSTEM_PROMPT` â€” Instructs knowledge graph triple extraction with JSON output
-- `TRIPLE_EXTRACTION_USER_PROMPT` â€” User message template with `{text}` placeholder
+- `ROUTER_SYSTEM_PROMPT` — Instructs Gemma 4 to classify queries as `vector` or `graph` with reasoning
+- `GENERATOR_SYSTEM_PROMPT` — Instructs answer generation from context with `{context}` placeholder
+- `TRIPLE_EXTRACTION_SYSTEM_PROMPT` — Instructs knowledge graph triple extraction with JSON output
+- `TRIPLE_EXTRACTION_USER_PROMPT` — User message template with `{text}` placeholder
 
 #### Classes
 
@@ -193,17 +193,17 @@ All three LLM agent roles use Gemma 4 E4B's native `system` role in the messages
 
 | Function | Signature | Returns | Purpose |
 |---|---|---|---|
-| `is_lm_studio_running` | `() -> dict` | `{running, models_available, llm_ready, embed_ready, router_ready}` | Health check â€” queries LM Studio `/models` endpoint |
+| `is_lm_studio_running` | `() -> dict` | `{running, models_available, llm_ready, embed_ready, router_ready}` | Health check — queries LM Studio `/models` endpoint |
 | `is_db_ready` | `() -> dict` | `{ready, chromadb_exists, graph_json_exists, graph_nodes, graph_edges, ...}` | Checks if ChromaDB and/or graph.json exist on disk |
 
 #### Global Objects
 
-- `client` â€” `OpenAI` instance configured for LM Studio
-- `processing_status` â€” Global `ProcessingStatus` singleton
+- `client` — `OpenAI` instance configured for LM Studio
+- `processing_status` — Global `ProcessingStatus` singleton
 
 ---
 
-### 3.2 `core/ingest.py` â€” Document Ingestion Pipeline
+### 3.2 `core/ingest.py` — Document Ingestion Pipeline
 
 **Purpose:** Extracts text from PDF/DOCX files, splits into overlapping chunks, and embeds into ChromaDB with content-hash deduplication.
 
@@ -216,7 +216,7 @@ All three LLM agent roles use Gemma 4 E4B's native `system` role in the messages
 | `extract_text` | `(file_path: Path) -> list[Document]` | Dispatched result | Routes to PDF or DOCX extractor based on file extension |
 | `chunk_documents` | `(documents: list[Document]) -> list[Document]` | Chunked documents | `RecursiveCharacterTextSplitter` with separators `["\n\n", "\n", ". ", " ", ""]`; adds MD5-based `chunk_id` to metadata |
 | `embed_chunks` | `(chunks: list[Document]) -> int` | Count of new chunks added | Creates/opens ChromaDB collection, checks existing IDs, embeds only new chunks |
-| `ingest_file` | `(file_path: Path) -> dict` | Stats dict | Full pipeline for one file: extract â†’ chunk â†’ embed with status updates |
+| `ingest_file` | `(file_path: Path) -> dict` | Stats dict | Full pipeline for one file: extract → chunk → embed with status updates |
 | `ingest_files` | `(file_paths: list[Path]) -> list[dict]` | List of stats dicts | Sequential multi-file ingestion with progress tracking |
 
 #### Key Algorithm: Content-Hash Deduplication
@@ -230,7 +230,7 @@ Before embedding, existing IDs are fetched from ChromaDB via `vectorstore.get(id
 
 ---
 
-### 3.3 `core/graph_builder.py` â€” Knowledge Graph Builder
+### 3.3 `core/graph_builder.py` — Knowledge Graph Builder
 
 **Purpose:** Uses Gemma 4 E4B to extract entity-relationship triples from text chunks and merges them into the persistent `graph.json` file.
 
@@ -239,7 +239,7 @@ Before embedding, existing IDs are fetched from ChromaDB via `vectorstore.get(id
 | Function | Signature | Returns | Purpose |
 |---|---|---|---|
 | `load_graph` | `() -> dict` | `{nodes: [], edges: []}` | Loads graph from disk; returns empty structure if missing/corrupt |
-| `save_graph` | `(graph: dict) -> None` | â€” | Writes graph to disk as indented JSON |
+| `save_graph` | `(graph: dict) -> None` | — | Writes graph to disk as indented JSON |
 | `_make_node_id` | `(label: str) -> str` | 10-char hex string | Deterministic node ID via `MD5(label.strip().lower())[:10]` |
 | `extract_triples_from_chunk` | `(chunk_text: str) -> list[dict]` | List of `{subject, relation, object}` | LLM call with system/user role split; JSON extracted via regex; input capped at 1500 chars |
 | `merge_triples_into_graph` | `(triples, source_file, graph) -> dict` | Updated graph | Deduplicates nodes by ID, edges by `(source, relation, target)` tuple |
@@ -257,9 +257,9 @@ This regex scans the entire response for a JSON array, handling cases where Gemm
 
 ---
 
-### 3.4 `core/retrievers.py` â€” Dual Retrieval Logic
+### 3.4 `core/retrievers.py` — Dual Retrieval Logic
 
-**Purpose:** Provides two retriever classes â€” `VectorRetriever` for ChromaDB similarity search and `GraphRetriever` for knowledge graph traversal â€” plus a custom embedding wrapper.
+**Purpose:** Provides two retriever classes — `VectorRetriever` for ChromaDB similarity search and `GraphRetriever` for knowledge graph traversal — plus a custom embedding wrapper.
 
 #### Classes
 
@@ -286,21 +286,21 @@ This regex scans the entire response for a JSON array, handling cases where Gemm
 | `__init__` | `()` | Loads graph, builds node index + adjacency list |
 | `_load_graph` | `() -> dict` | Reads `graph.json` from disk |
 | `_build_indices` | `() -> None` | Builds `_node_index` (by ID and lowercase label) and `_adjacency` (bidirectional) |
-| `query` | `(text: str, max_hops: int = 2) -> list[dict]` | Keyword matching on node labels â†’ BFS edge traversal |
-| `format_context` | `(triples: list[dict]) -> str` | Formats triples as `â€¢ Subject [type] â€”(relation)â†’ Target [type]` |
+| `query` | `(text: str, max_hops: int = 2) -> list[dict]` | Keyword matching on node labels → BFS edge traversal |
+| `format_context` | `(triples: list[dict]) -> str` | Formats triples as `• Subject [type] —(relation)→ Target [type]` |
 
 #### Key Algorithm: Graph Traversal (BFS with hop limit)
 
 1. Extract keywords from query (words > 2 chars, lowercased)
-2. Match keywords against all node labels â†’ seed set
+2. Match keywords against all node labels → seed set
 3. For each hop (up to `max_hops=2`): traverse edges from frontier nodes, collect triples, expand frontier
 4. Avoid re-visiting seed nodes in subsequent hops
 
 ---
 
-### 3.5 `core/engine.py` â€” LangGraph State Machine
+### 3.5 `core/engine.py` — LangGraph State Machine
 
-**Purpose:** Defines the LangGraph state machine that orchestrates the full query pipeline: classify â†’ route â†’ retrieve â†’ generate.
+**Purpose:** Defines the LangGraph state machine that orchestrates the full query pipeline: classify → route → retrieve → generate.
 
 #### State Schema
 
@@ -334,8 +334,8 @@ def route_decision(state: QueryState) -> Literal["retrieve_vector", "retrieve_gr
 #### Graph Structure
 
 ```
-START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â”€â†’ generate_answer â†’ END
-                        â””â”€â†’ retrieve_graph  â”€â†’ generate_answer â†’ END
+START → classify_query ─┬─→ retrieve_vector ─→ generate_answer → END
+                        └─→ retrieve_graph  ─→ generate_answer → END
 ```
 
 #### Key Functions
@@ -347,11 +347,11 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
 
 #### Global Objects
 
-- `graph` â€” Compiled LangGraph singleton (created at import time)
+- `graph` — Compiled LangGraph singleton (created at import time)
 
 ---
 
-### 3.6 `api/server.py` â€” FastAPI Backend
+### 3.6 `api/server.py` — FastAPI Backend
 
 **Purpose:** REST API layer that serves the LangGraph engine, handles file uploads with background processing, and provides health check endpoints.
 
@@ -359,8 +359,8 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
 
 | Schema | Fields | Purpose |
 |---|---|---|
-| `QueryRequest` | `query: str` (1â€“2000 chars), `conversation_id: str | None` | Query input and optional conversation |
-| `RenameConversationRequest` | `title: str` (1â€“80 chars, trimmed) | Conversation rename |
+| `QueryRequest` | `query: str` (1–2000 chars), `conversation_id: str | None` | Query input and optional conversation |
+| `RenameConversationRequest` | `title: str` (1–80 chars, trimmed) | Conversation rename |
 | `QueryResponse` | `response: str`, `route: str`, `reasoning_trace: list[dict]` | Query result |
 | `HealthResponse` | `status: str`, `lm_studio: dict`, `database: dict` | Health status |
 | `UploadResponse` | `message: str`, `files_accepted: list[str]`, `files_rejected: list[dict]` | Upload result |
@@ -370,12 +370,12 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
 
 | Function | Purpose |
 |---|---|
-| `_process_uploaded_files(file_paths)` | Background task: extract â†’ chunk â†’ embed â†’ build graph; cleans up uploaded files on completion |
+| `_process_uploaded_files(file_paths)` | Background task: extract → chunk → embed → build graph; cleans up uploaded files on completion |
 | `lifespan(app)` | Startup banner with model/DB status; shutdown message |
 
 ---
 
-### 3.7 `ui/app.py` â€” Streamlit Frontend
+### 3.7 `ui/app.py` — Streamlit Frontend
 
 **Purpose:** Streamlit interface for Query Studio and Knowledge Graph Explorer, with authentication, system health display, and query reasoning traces. Document upload and processing controls are not exposed in the UI.
 
@@ -390,9 +390,9 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
 
 | Function | Purpose |
 |---|---|
-| `check_health()` | GET `/api/health` â€” supplies global system status |
-| `refresh_conversations()` | GET `/api/conversations` â€” refreshes the per-session sidebar cache |
-| `load_conversation(conversation_id)` | GET `/api/conversations/{id}` â€” loads messages and assistant reasoning traces |
+| `check_health()` | GET `/api/health` — supplies global system status |
+| `refresh_conversations()` | GET `/api/conversations` — refreshes the per-session sidebar cache |
+| `load_conversation(conversation_id)` | GET `/api/conversations/{id}` — loads messages and assistant reasoning traces |
 | `load_graph_data()` | Loads and caches the persisted knowledge graph for the explorer |
 
 
@@ -448,7 +448,7 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
 **Response (200):**
 ```json
 {
-  "message": "âœ… 2 file(s) accepted and queued for processing.",
+  "message": "✅ 2 file(s) accepted and queued for processing.",
   "files_accepted": ["notes.pdf", "syllabus.docx"],
   "files_rejected": [{"file": "image.png", "reason": "Unsupported type: .png"}]
 }
@@ -477,7 +477,7 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
   "current_file": "notes.pdf",
   "total_files": 2,
   "processed_files": 1,
-  "message": "ðŸ§® Embedding 12 chunks from notes.pdf...",
+  "message": "🧮 Embedding 12 chunks from notes.pdf...",
   "error": null
 }
 ```
@@ -499,7 +499,7 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
   "conversation_id": null
 }
 ```
-- `query`: string, 1â€“2000 characters
+- `query`: string, 1–2000 characters
 - `conversation_id`: optional conversation id; omit or pass `null` to create a conversation on the first message
 
 **Response (200):**
@@ -513,7 +513,7 @@ START â†’ classify_query â”€â”¬â”€â†’ retrieve_vector â
       "route_chosen": "vector",
       "llm_raw_output": "vector",
       "latency_sec": 3.42,
-      "description": "Query classified as 'vector' path (definitions/facts â†’ Vector DB)"
+      "description": "Query classified as 'vector' path (definitions/facts → Vector DB)"
     },
     {
       "step": "retrieve_vector",
@@ -744,47 +744,47 @@ scope reads and writes to the authenticated user.
 
 ---
 
-## 6. LangGraph Pipeline â€” Deep Dive
+## 6. LangGraph Pipeline — Deep Dive
 
 ### 6.1 State Machine Diagram
 
 ```
          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-         â”‚    START      â”‚
-         â””â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
-                â”‚
-                â–¼
+         │    START      │
+         └──────┬───────┘
+                │
+                ▼
     â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
     â”‚   classify_query      â”‚  â† LLM call (Gemma 4, 128 tokens)
-    â”‚   Reads: query        â”‚
-    â”‚   Writes: route       â”‚
-    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                â”‚
+    │   Reads: query        │
+    │   Writes: route       │
+    └───────────┬───────────┘
+                │
         route_decision()
        â”Œâ”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”
-       â”‚                â”‚
+       │                │
   route=="vector"  route=="graph"
-       â”‚                â”‚
-       â–¼                â–¼
+       │                │
+       ▼                ▼
 â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚retrieve_vectorâ”‚ â”‚retrieve_graph â”‚
-â”‚Reads: query   â”‚ â”‚Reads: query   â”‚
-â”‚Writes: contextâ”‚ â”‚Writes: contextâ”‚
-â””â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
-       â”‚                â”‚
-       â””â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-               â”‚
-               â–¼
+│retrieve_vector│ │retrieve_graph │
+│Reads: query   │ │Reads: query   │
+│Writes: context│ │Writes: context│
+└──────┬───────┘ └──────┬───────┘
+       │                │
+       └───────┬────────┘
+               │
+               ▼
     â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
     â”‚   generate_answer     â”‚  â† LLM call (Gemma 4, 2048 tokens)
-    â”‚   Reads: query,contextâ”‚
-    â”‚   Writes: response    â”‚
-    â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                â”‚
-                â–¼
+    │   Reads: query,context│
+    │   Writes: response    │
+    └───────────┬───────────┘
+                │
+                ▼
          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-         â”‚     END       â”‚
-         â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+         │     END       │
+         └──────────────┘
 ```
 
 ### 6.2 Node Details
@@ -794,7 +794,7 @@ scope reads and writes to the authenticated user.
 - **Input state consumed:** `query`
 - **Processing:** Calls Gemma 4 with `ROUTER_SYSTEM_PROMPT` as system message and the raw query as user message
 - **API call:** `client.chat.completions.create(model=ROUTER_MODEL, messages=[{system}, {user}], max_tokens=128, temperature=0.2)`
-- **Response parsing:** `re.findall(r'\b(vector|graph)\b', raw_route, re.IGNORECASE)` â†’ takes `matches[-1].lower()` or defaults to `"vector"`
+- **Response parsing:** `re.findall(r'\b(vector|graph)\b', raw_route, re.IGNORECASE)` → takes `matches[-1].lower()` or defaults to `"vector"`
 - **Output state written:** `route` (string), `reasoning_trace` (appended with step details including raw LLM output)
 - **Thinking token handling:** The regex approach extracts the LAST occurrence, so any reasoning text containing "vector" or "graph" in the middle is overridden by the final classification word
 
@@ -802,14 +802,14 @@ scope reads and writes to the authenticated user.
 
 - **Input state consumed:** `query`
 - **Processing:** Creates `VectorRetriever()`, calls `query()` which performs `similarity_search_with_relevance_scores` against ChromaDB with `k=TOP_K` (5), then formats results into a context string
-- **No LLM call** â€” uses embedding model only (via ChromaDB internally)
+- **No LLM call** — uses embedding model only (via ChromaDB internally)
 - **Output state written:** `context` (formatted string with chunk sources/pages/scores), `reasoning_trace` (appended with chunk metadata and source previews)
 
 **Node: `retrieve_graph`**
 
 - **Input state consumed:** `query`
 - **Processing:** Creates `GraphRetriever()`, calls `query()` which performs keyword matching + BFS traversal (max 2 hops), then formats triples
-- **No LLM call** â€” pure in-memory graph traversal
+- **No LLM call** — pure in-memory graph traversal
 - **Output state written:** `context` (formatted triple string), `reasoning_trace` (appended with triple data, capped at 10 for display)
 
 **Node: `generate_answer`**
@@ -817,14 +817,14 @@ scope reads and writes to the authenticated user.
 - **Input state consumed:** `query`, `context`
 - **Processing:** Formats `GENERATOR_SYSTEM_PROMPT` with the retrieved context, calls Gemma 4
 - **API call:** `client.chat.completions.create(model=SYNTHESISER_MODEL, messages=[{system+context}, {user=query}], max_tokens=2048, temperature=0.2)`
-- **Response parsing:** Direct `res.choices[0].message.content.strip()` â€” no special parsing needed
+- **Response parsing:** Direct `res.choices[0].message.content.strip()` — no special parsing needed
 - **Output state written:** `response` (answer string), `reasoning_trace` (appended with latency)
 
 ### 6.3 Conditional Routing
 
 The `route_decision` function reads `state["route"]`:
-- If `"graph"` â†’ returns `"retrieve_graph"` (node name)
-- Otherwise â†’ returns `"retrieve_vector"` (default fallback)
+- If `"graph"` → returns `"retrieve_graph"` (node name)
+- Otherwise → returns `"retrieve_vector"` (default fallback)
 
 This is registered as a conditional edge from `classify_query` with a mapping dict that maps return values to node names.
 
@@ -908,8 +908,8 @@ This model is **separate** from Gemma 4 and runs concurrently in LM Studio.
 1. **Download LM Studio** from [lmstudio.ai](https://lmstudio.ai)
 
 2. **Download models:**
-   - Search for `gemma-4-e4b` â†’ download the **Q4_K_M GGUF** quantization (~3GB)
-   - Search for `nomic-embed-text-v1.5` â†’ download the default quantization (~250MB)
+   - Search for `gemma-4-e4b` → download the **Q4_K_M GGUF** quantization (~3GB)
+   - Search for `nomic-embed-text-v1.5` → download the default quantization (~250MB)
 
 3. **Configure in LM Studio:**
    - Context Length: **4096** (match `CONTEXT_LENGTH` in config)
@@ -919,7 +919,7 @@ This model is **separate** from Gemma 4 and runs concurrently in LM Studio.
 4. **Start the server:**
    - Load both models in LM Studio
    - Start the local server (should be on `localhost:1234` by default)
-   - Verify: visit `http://localhost:1234/v1/models` in a browser â€” should list both models
+   - Verify: visit `http://localhost:1234/v1/models` in a browser — should list both models
 
 ### 8.3 Python Environment
 
@@ -947,7 +947,7 @@ python-docx, python-multipart, requests, pydantic, numpy
 
 ### 8.4 Running the System
 
-**Terminal 1 â€” API Server:**
+**Terminal 1 — API Server:**
 ```bash
 python -m uvicorn api.server:app --host 127.0.0.1 --port 8000
 ```
@@ -955,18 +955,18 @@ python -m uvicorn api.server:app --host 127.0.0.1 --port 8000
 Expected startup banner:
 ```
 ============================================================
-  Local GraphRAG â€” API Server Starting
+  Local GraphRAG — API Server Starting
 ============================================================
-  LM Studio:   âœ… Connected
-  Router:      âœ… google/gemma-4-e4b
-  Synthesiser: âœ… google/gemma-4-e4b
-  Embeddings:  âœ… text-embedding-nomic-embed-text-v1.5
-  ChromaDB:    ðŸ“­ Empty (upload files to start)
-  Graph:       ðŸ“­ Empty
+  LM Studio:   ✅ Connected
+  Router:      ✅ google/gemma-4-e4b
+  Synthesiser: ✅ google/gemma-4-e4b
+  Embeddings:  ✅ text-embedding-nomic-embed-text-v1.5
+  ChromaDB:    📭 Empty (upload files to start)
+  Graph:       📭 Empty
 ============================================================
 ```
 
-**Terminal 2 â€” Streamlit UI:**
+**Terminal 2 — Streamlit UI:**
 ```bash
 streamlit run ui/app.py
 ```
@@ -979,8 +979,8 @@ Open `http://localhost:8501` in your browser.
 - [ ] Both models loaded (check `http://localhost:1234/v1/models`)
 - [ ] API server started without errors on port 8000
 - [ ] Streamlit UI shows green "â— LM Studio" badge
-- [ ] Upload a test PDF â†’ progress bar completes
-- [ ] Ask a test question â†’ get answer with reasoning trace
+- [ ] Upload a test PDF → progress bar completes
+- [ ] Ask a test question → get answer with reasoning trace
 
 
 ---
@@ -1004,16 +1004,16 @@ All configurable values are defined in `core/config.py`. This is the single sour
 
 | Variable | Default Value | Type | User May Change? |
 |---|---|---|---|
-| `LM_STUDIO_BASE_URL` | `http://localhost:1234/v1` | `str` | Yes â€” if LM Studio runs on a different port |
-| `LM_STUDIO_API_KEY` | `lm-studio` | `str` | Rarely â€” LM Studio default |
+| `LM_STUDIO_BASE_URL` | `http://localhost:1234/v1` | `str` | Yes — if LM Studio runs on a different port |
+| `LM_STUDIO_API_KEY` | `lm-studio` | `str` | Rarely — LM Studio default |
 
 ### 9.3 Model Names
 
 | Variable | Default Value | Type | User May Change? |
 |---|---|---|---|
-| `ROUTER_MODEL` | `google/gemma-4-e4b` | `str` | Yes â€” must match LM Studio's model ID exactly |
-| `SYNTHESISER_MODEL` | `google/gemma-4-e4b` | `str` | Yes â€” can be a different model for generation |
-| `EMBEDDING_MODEL` | `text-embedding-nomic-embed-text-v1.5` | `str` | Yes â€” but changing requires re-embedding all documents |
+| `ROUTER_MODEL` | `google/gemma-4-e4b` | `str` | Yes — must match LM Studio's model ID exactly |
+| `SYNTHESISER_MODEL` | `google/gemma-4-e4b` | `str` | Yes — can be a different model for generation |
+| `EMBEDDING_MODEL` | `text-embedding-nomic-embed-text-v1.5` | `str` | Yes — but changing requires re-embedding all documents |
 
 ### 9.4 Inference Settings
 
@@ -1029,15 +1029,15 @@ All configurable values are defined in `core/config.py`. This is the single sour
 
 | Variable | Default Value | Type | Env Override | User May Change? |
 |---|---|---|---|---|
-| `TOP_K` | `5` | `int` | `TOP_K` | Yes â€” more chunks = richer context but slower |
-| `CHROMA_COLLECTION` | `local_graphrag` | `str` | `CHROMA_COLLECTION` | Yes â€” changing creates a new collection |
+| `TOP_K` | `5` | `int` | `TOP_K` | Yes — more chunks = richer context but slower |
+| `CHROMA_COLLECTION` | `local_graphrag` | `str` | `CHROMA_COLLECTION` | Yes — changing creates a new collection |
 
 ### 9.6 Chunking Settings
 
 | Variable | Default Value | Type | Env Override | User May Change? |
 |---|---|---|---|---|
-| `CHUNK_SIZE` | `1000` | `int` | `CHUNK_SIZE` | Yes â€” larger = fewer chunks, less granular retrieval |
-| `CHUNK_OVERLAP` | `200` | `int` | `CHUNK_OVERLAP` | Yes â€” overlap ensures context continuity between chunks |
+| `CHUNK_SIZE` | `1000` | `int` | `CHUNK_SIZE` | Yes — larger = fewer chunks, less granular retrieval |
+| `CHUNK_OVERLAP` | `200` | `int` | `CHUNK_OVERLAP` | Yes — overlap ensures context continuity between chunks |
 
 ---
 
@@ -1045,19 +1045,19 @@ All configurable values are defined in `core/config.py`. This is the single sour
 
 | # | Limitation | Why It Exists | Fix / Workaround |
 |---|---|---|---|
-| 1 | **Single-model inference** â€” Router, extractor, and synthesiser share one Gemma 4 instance | LM Studio on 4GB VRAM can only load one LLM at a time | Use a GPU with more VRAM to load separate specialized models for each role |
-| 2 | **Slow inference on 4GB VRAM** â€” Queries can take 15â€“60+ seconds | Q4_K_M quantization + limited GPU memory = slow token generation | Reduce `SYNTHESIS_MAX_TOKENS`, reduce `CONTEXT_LENGTH`, or upgrade GPU |
-| 3 | **No streaming responses** â€” UI waits for full answer before displaying | The API returns the complete response; no SSE/WebSocket streaming implemented | Implement streaming via FastAPI's `StreamingResponse` and Streamlit's `st.write_stream` |
-| 4 | **Sequential file processing** â€” Multiple files are ingested one at a time | Graph building requires sequential LLM calls per chunk | Could parallelize embedding (Stage 2) while keeping graph building sequential |
-| 5 | **Keyword-based graph retrieval** â€” Graph search uses simple string matching | No embedding-based similarity on graph nodes | Add embedding similarity for node matching, or use a proper graph database (Neo4j) |
-| 6 | **No role-based authorization** â€” authenticated users share the local GraphRAG corpus | Single-user/local deployment model | Add roles and per-user data isolation before multi-user network deployment |
-| 7 | **No document deletion** â€” Once ingested, data cannot be removed | No delete endpoint or UI; ChromaDB and graph.json are append-only | Implement a `/api/delete` endpoint that removes chunks by source filename and prunes graph nodes |
-| 8 | **Fixed chunk size** â€” Same chunking parameters for all file types | PDF pages and DOCX sections have different optimal chunk sizes | Add per-file-type chunking configuration |
-| 9 | **No conversation memory** â€” Each query is independent | LangGraph state is not persisted between queries | Add a conversation history buffer to the `QueryState` and system prompt |
-| 10 | **Graph traversal not weighted** â€” All edges treated equally | No relevance scoring on graph triples | Add edge weights based on extraction confidence or frequency |
-| 11 | **MD5 node IDs may collide** â€” 10-character hex truncation | `MD5[:10]` gives ~40 bits = collision at ~1M nodes | Use full MD5 or SHA-256 for larger knowledge bases |
-| 12 | **No PDF table/image extraction** â€” Only text is extracted | `pypdf` extracts text only, not tables or images | Use `pymupdf` or `unstructured` for richer extraction |
-| 13 | **Uploaded files deleted after processing** â€” No re-processing possible | Files are cleaned up in the `finally` block of `_process_uploaded_files` | Keep original files in a permanent storage directory |
+| 1 | **Single-model inference** — Router, extractor, and synthesiser share one Gemma 4 instance | LM Studio on 4GB VRAM can only load one LLM at a time | Use a GPU with more VRAM to load separate specialized models for each role |
+| 2 | **Slow inference on 4GB VRAM** — Queries can take 15–60+ seconds | Q4_K_M quantization + limited GPU memory = slow token generation | Reduce `SYNTHESIS_MAX_TOKENS`, reduce `CONTEXT_LENGTH`, or upgrade GPU |
+| 3 | **No streaming responses** — UI waits for full answer before displaying | The API returns the complete response; no SSE/WebSocket streaming implemented | Implement streaming via FastAPI's `StreamingResponse` and Streamlit's `st.write_stream` |
+| 4 | **Sequential file processing** — Multiple files are ingested one at a time | Graph building requires sequential LLM calls per chunk | Could parallelize embedding (Stage 2) while keeping graph building sequential |
+| 5 | **Keyword-based graph retrieval** — Graph search uses simple string matching | No embedding-based similarity on graph nodes | Add embedding similarity for node matching, or use a proper graph database (Neo4j) |
+| 6 | **No role-based authorization** — authenticated users share the local GraphRAG corpus | Single-user/local deployment model | Add roles and per-user data isolation before multi-user network deployment |
+| 7 | **No document deletion** — Once ingested, data cannot be removed | No delete endpoint or UI; ChromaDB and graph.json are append-only | Implement a `/api/delete` endpoint that removes chunks by source filename and prunes graph nodes |
+| 8 | **Fixed chunk size** — Same chunking parameters for all file types | PDF pages and DOCX sections have different optimal chunk sizes | Add per-file-type chunking configuration |
+| 9 | **No conversation memory** — Each query is independent | LangGraph state is not persisted between queries | Add a conversation history buffer to the `QueryState` and system prompt |
+| 10 | **Graph traversal not weighted** — All edges treated equally | No relevance scoring on graph triples | Add edge weights based on extraction confidence or frequency |
+| 11 | **MD5 node IDs may collide** — 10-character hex truncation | `MD5[:10]` gives ~40 bits = collision at ~1M nodes | Use full MD5 or SHA-256 for larger knowledge bases |
+| 12 | **No PDF table/image extraction** — Only text is extracted | `pypdf` extracts text only, not tables or images | Use `pymupdf` or `unstructured` for richer extraction |
+| 13 | **Uploaded files deleted after processing** — No re-processing possible | Files are cleaned up in the `finally` block of `_process_uploaded_files` | Keep original files in a permanent storage directory |
 
 ---
 
@@ -1065,19 +1065,19 @@ All configurable values are defined in `core/config.py`. This is the single sour
 
 | # | Enhancement | Module(s) Affected | Complexity | Benefit |
 |---|---|---|---|---|
-| 1 | **Streaming responses** â€” Show tokens as they generate | `engine.py`, `server.py`, `app.py` | Medium | Dramatically improves perceived latency; users see partial answers immediately |
-| 2 | **Conversation memory** â€” Multi-turn chat with context | `engine.py`, `config.py` | Medium | Enables follow-up questions ("What about X?") without restating context |
-| 3 | **Hybrid retrieval fusion** â€” Combine vector + graph results for every query | `engine.py`, `retrievers.py` | Medium | Better answer quality by always considering both sources |
-| 4 | **Document management UI** â€” View, delete, re-process uploaded documents | `server.py`, `app.py`, `ingest.py` | Medium | Users can manage their knowledge base without touching files |
-| 5 | **Neo4j integration** â€” Replace `graph.json` with a proper graph database | `graph_builder.py`, `retrievers.py`, `config.py` | High | Scalable graph queries, ACID transactions, visualization tools |
-| 6 | **Semantic graph search** â€” Embed node labels for similarity matching | `retrievers.py` | Medium | Better graph retrieval for paraphrased queries |
-| 7 | **Multi-model routing** â€” Use a small model for routing, larger for generation | `config.py`, `engine.py` | Low | Faster routing with a lightweight model while keeping quality for generation |
-| 8 | **PDF table extraction** â€” Extract structured tables from PDFs | `ingest.py` | Medium | Richer knowledge base for technical documents with tables |
-| 9 | **Export knowledge graph** â€” Visualize the graph in the UI | `app.py`, `server.py` | Medium | Users can see the knowledge graph structure and verify extraction quality |
-| 10 | **Batch query API** â€” Process multiple questions at once | `server.py`, `engine.py` | Low | Useful for automated testing and evaluation |
-| 11 | **Caching layer** â€” Cache LLM responses for repeated queries | `engine.py` | Low | Instant responses for previously-asked questions |
-| 12 | **Configurable system prompts via UI** â€” Let users edit prompts in the sidebar | `app.py`, `config.py` | Low | Power users can tune agent behavior without editing code |
-| 13 | **Evaluation framework** â€” Automated RAG quality metrics | New module | High | Measure retrieval precision, answer faithfulness, and routing accuracy |
+| 1 | **Streaming responses** — Show tokens as they generate | `engine.py`, `server.py`, `app.py` | Medium | Dramatically improves perceived latency; users see partial answers immediately |
+| 2 | **Conversation memory** — Multi-turn chat with context | `engine.py`, `config.py` | Medium | Enables follow-up questions ("What about X?") without restating context |
+| 3 | **Hybrid retrieval fusion** — Combine vector + graph results for every query | `engine.py`, `retrievers.py` | Medium | Better answer quality by always considering both sources |
+| 4 | **Document management UI** — View, delete, re-process uploaded documents | `server.py`, `app.py`, `ingest.py` | Medium | Users can manage their knowledge base without touching files |
+| 5 | **Neo4j integration** — Replace `graph.json` with a proper graph database | `graph_builder.py`, `retrievers.py`, `config.py` | High | Scalable graph queries, ACID transactions, visualization tools |
+| 6 | **Semantic graph search** — Embed node labels for similarity matching | `retrievers.py` | Medium | Better graph retrieval for paraphrased queries |
+| 7 | **Multi-model routing** — Use a small model for routing, larger for generation | `config.py`, `engine.py` | Low | Faster routing with a lightweight model while keeping quality for generation |
+| 8 | **PDF table extraction** — Extract structured tables from PDFs | `ingest.py` | Medium | Richer knowledge base for technical documents with tables |
+| 9 | **Export knowledge graph** — Visualize the graph in the UI | `app.py`, `server.py` | Medium | Users can see the knowledge graph structure and verify extraction quality |
+| 10 | **Batch query API** — Process multiple questions at once | `server.py`, `engine.py` | Low | Useful for automated testing and evaluation |
+| 11 | **Caching layer** — Cache LLM responses for repeated queries | `engine.py` | Low | Instant responses for previously-asked questions |
+| 12 | **Configurable system prompts via UI** — Let users edit prompts in the sidebar | `app.py`, `config.py` | Low | Power users can tune agent behavior without editing code |
+| 13 | **Evaluation framework** — Automated RAG quality metrics | New module | High | Measure retrieval precision, answer faithfulness, and routing accuracy |
 
 ---
 
@@ -1085,12 +1085,12 @@ All configurable values are defined in `core/config.py`. This is the single sour
 
 | Term | Definition |
 |---|---|
-| **RAG** | Retrieval-Augmented Generation â€” a technique where an LLM generates answers grounded in retrieved documents rather than relying solely on its training data |
+| **RAG** | Retrieval-Augmented Generation — a technique where an LLM generates answers grounded in retrieved documents rather than relying solely on its training data |
 | **GraphRAG** | An extension of RAG that adds a knowledge graph as a second retrieval source alongside vector search, enabling relationship-aware question answering |
 | **LangGraph** | A Python library by LangChain for building stateful, multi-step LLM applications as directed graphs with nodes (processing steps) and edges (transitions) |
 | **ChromaDB** | An open-source vector database that stores document embeddings and supports similarity search; used here for the vector retrieval path |
 | **Knowledge Graph** | A structured representation of knowledge as a network of entities (nodes) connected by relationships (edges); stored as `graph.json` in this project |
-| **Triple** | A unit of knowledge in a knowledge graph: `(subject, relation, object)` â€” e.g., `(Machine Learning, prerequisite_of, Deep Learning)` |
+| **Triple** | A unit of knowledge in a knowledge graph: `(subject, relation, object)` — e.g., `(Machine Learning, prerequisite_of, Deep Learning)` |
 | **Embedding** | A dense numerical vector representation of text, where semantically similar texts have similar vectors; generated by `nomic-embed-text-v1.5` |
 | **Vector Similarity** | A measure of how close two embedding vectors are in high-dimensional space; used to find relevant document chunks for a query |
 | **Query Routing** | The process of classifying a user's question to determine which retrieval backend (vector DB or knowledge graph) should handle it |

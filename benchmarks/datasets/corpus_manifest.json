@@ -1,0 +1,256 @@
+{
+  "preset": "fast",
+  "tiers": [
+    {
+      "tier": "tier1_small_pdf",
+      "file": "tier1_scifact.pdf",
+      "path": "D:\\Projects\\GIT_Repos\\Major_project\\db_bench\\corpus\\tier1_scifact.pdf",
+      "bytes": 13371,
+      "num_source_docs": 8,
+      "dataset": "BEIR SciFact"
+    },
+    {
+      "tier": "tier2_medium_docx",
+      "file": "Local GraphRAG - Project Report (Fast Excerpt).docx",
+      "path": "D:\\Projects\\GIT_Repos\\Major_project\\db_bench\\corpus\\Local GraphRAG - Project Report (Fast Excerpt).docx",
+      "bytes": 36864,
+      "num_source_docs": 1,
+      "dataset": "Local GraphRAG Report DOCX (Fast Excerpt)"
+    },
+    {
+      "tier": "tier3_large_pdf",
+      "file": "tier3_hotpotqa.pdf",
+      "path": "D:\\Projects\\GIT_Repos\\Major_project\\db_bench\\corpus\\tier3_hotpotqa.pdf",
+      "bytes": 14825,
+      "num_source_docs": 18,
+      "dataset": "HotpotQA Distractor Validation"
+    },
+    {
+      "tier": "edge_empty_pdf",
+      "file": "edge_scanned_empty.pdf",
+      "path": "D:\\Projects\\GIT_Repos\\Major_project\\db_bench\\corpus\\edge_scanned_empty.pdf",
+      "bytes": 548,
+      "num_source_docs": 0,
+      "dataset": "0-Text Scanned PDF Edge Case"
+    }
+  ],
+  "page_lookup": {
+    "tier1_scifact.pdf": {
+      "1": {
+        "doc_id": "scifact_12580014",
+        "title": "Keratin-dependent regulation of Aire and gene expression in skin tumor keratinocytes"
+      },
+      "2": {
+        "doc_id": "scifact_15830352",
+        "title": "Resonating circadian clocks enhance fitness in cyanobacteria."
+      },
+      "3": {
+        "doc_id": "scifact_26016929",
+        "title": "Effectiveness of screening older people for impaired vision in community setting: systematic review of evidence from randomised controlled trials."
+      },
+      "4": {
+        "doc_id": "scifact_45638119",
+        "title": "ALDH1 is a marker of normal and malignant human mammary stem cells and a predictor of poor clinical outcome."
+      },
+      "5": {
+        "doc_id": "scifact_4709641",
+        "title": "Gain of toxic Apolipoprotein E4 effects in Human iPSC-Derived Neurons Is Ameliorated by a Small-Molecule Structure Corrector"
+      },
+      "6": {
+        "doc_id": "scifact_5953485",
+        "title": "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing"
+      },
+      "7": {
+        "doc_id": "scifact_6372244",
+        "title": "Antibiotic-induced shifts in the mouse gut microbiome and metabolome increase susceptibility to Clostridium difficile infection"
+      },
+      "8": {
+        "doc_id": "scifact_7912",
+        "title": "BC1 RNA, the transcript from a master gene for ID element amplification, is able to prime its own reverse transcription."
+      }
+    },
+    "tier3_hotpotqa.pdf": {
+      "1": {
+        "doc_id": "hotpot_adriana_trigiani",
+        "title": "Adriana Trigiani"
+      },
+      "2": {
+        "doc_id": "hotpot_andre_norton_award",
+        "title": "Andre Norton Award"
+      },
+      "3": {
+        "doc_id": "hotpot_animorphs",
+        "title": "Animorphs"
+      },
+      "4": {
+        "doc_id": "hotpot_big_stone_gap_film",
+        "title": "Big Stone Gap (film)"
+      },
+      "5": {
+        "doc_id": "hotpot_ed_wood",
+        "title": "Ed Wood"
+      },
+      "6": {
+        "doc_id": "hotpot_ed_wood_film",
+        "title": "Ed Wood (film)"
+      },
+      "7": {
+        "doc_id": "hotpot_esma_sultan_daughter_of_abd_laziz",
+        "title": "Esma Sultan (daughter of Abdülaziz)"
+      },
+      "8": {
+        "doc_id": "hotpot_esma_sultan_mansion",
+        "title": "Esma Sultan Mansion"
+      },
+      "9": {
+        "doc_id": "hotpot_for_against",
+        "title": "For Against"
+      },
+      "10": {
+        "doc_id": "hotpot_just_another_romantic_wrestling_comedy",
+        "title": "Just Another Romantic Wrestling Comedy"
+      },
+      "11": {
+        "doc_id": "hotpot_kiss_and_tell_1945_film",
+        "title": "Kiss and Tell (1945 film)"
+      },
+      "12": {
+        "doc_id": "hotpot_laleli_mosque",
+        "title": "Laleli Mosque"
+      },
+      "13": {
+        "doc_id": "hotpot_local_h",
+        "title": "Local H"
+      },
+      "14": {
+        "doc_id": "hotpot_meet_corliss_archer",
+        "title": "Meet Corliss Archer"
+      },
+      "15": {
+        "doc_id": "hotpot_mendocino_county_gmo_ban",
+        "title": "Mendocino County GMO Ban"
+      },
+      "16": {
+        "doc_id": "hotpot_scott_derrickson",
+        "title": "Scott Derrickson"
+      },
+      "17": {
+        "doc_id": "hotpot_shirley_temple",
+        "title": "Shirley Temple"
+      },
+      "18": {
+        "doc_id": "hotpot_the_hork_bajir_chronicles",
+        "title": "The Hork-Bajir Chronicles"
+      }
+    }
+  },
+  "docx_source_doc_id": {
+    "Local GraphRAG - Project Report (Fast Excerpt).docx": "local_report_docx"
+  },
+  "doc_metadata": {
+    "scifact_12580014": {
+      "title": "Keratin-dependent regulation of Aire and gene expression in skin tumor keratinocytes",
+      "role": "gold"
+    },
+    "scifact_15830352": {
+      "title": "Resonating circadian clocks enhance fitness in cyanobacteria.",
+      "role": "distractor"
+    },
+    "scifact_26016929": {
+      "title": "Effectiveness of screening older people for impaired vision in community setting: systematic review of evidence from randomised controlled trials.",
+      "role": "gold"
+    },
+    "scifact_45638119": {
+      "title": "ALDH1 is a marker of normal and malignant human mammary stem cells and a predictor of poor clinical outcome.",
+      "role": "gold"
+    },
+    "scifact_4709641": {
+      "title": "Gain of toxic Apolipoprotein E4 effects in Human iPSC-Derived Neurons Is Ameliorated by a Small-Molecule Structure Corrector",
+      "role": "gold"
+    },
+    "scifact_5953485": {
+      "title": "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing",
+      "role": "gold"
+    },
+    "scifact_6372244": {
+      "title": "Antibiotic-induced shifts in the mouse gut microbiome and metabolome increase susceptibility to Clostridium difficile infection",
+      "role": "gold"
+    },
+    "scifact_7912": {
+      "title": "BC1 RNA, the transcript from a master gene for ID element amplification, is able to prime its own reverse transcription.",
+      "role": "distractor"
+    },
+    "hotpot_adriana_trigiani": {
+      "title": "Adriana Trigiani",
+      "role": "gold"
+    },
+    "hotpot_andre_norton_award": {
+      "title": "Andre Norton Award",
+      "role": "distractor"
+    },
+    "hotpot_animorphs": {
+      "title": "Animorphs",
+      "role": "gold"
+    },
+    "hotpot_big_stone_gap_film": {
+      "title": "Big Stone Gap (film)",
+      "role": "gold"
+    },
+    "hotpot_ed_wood": {
+      "title": "Ed Wood",
+      "role": "gold"
+    },
+    "hotpot_ed_wood_film": {
+      "title": "Ed Wood (film)",
+      "role": "distractor"
+    },
+    "hotpot_esma_sultan_daughter_of_abd_laziz": {
+      "title": "Esma Sultan (daughter of Abdülaziz)",
+      "role": "distractor"
+    },
+    "hotpot_esma_sultan_mansion": {
+      "title": "Esma Sultan Mansion",
+      "role": "gold"
+    },
+    "hotpot_for_against": {
+      "title": "For Against",
+      "role": "gold"
+    },
+    "hotpot_just_another_romantic_wrestling_comedy": {
+      "title": "Just Another Romantic Wrestling Comedy",
+      "role": "distractor"
+    },
+    "hotpot_kiss_and_tell_1945_film": {
+      "title": "Kiss and Tell (1945 film)",
+      "role": "gold"
+    },
+    "hotpot_laleli_mosque": {
+      "title": "Laleli Mosque",
+      "role": "gold"
+    },
+    "hotpot_local_h": {
+      "title": "Local H",
+      "role": "gold"
+    },
+    "hotpot_meet_corliss_archer": {
+      "title": "Meet Corliss Archer",
+      "role": "distractor"
+    },
+    "hotpot_mendocino_county_gmo_ban": {
+      "title": "Mendocino County GMO Ban",
+      "role": "distractor"
+    },
+    "hotpot_scott_derrickson": {
+      "title": "Scott Derrickson",
+      "role": "gold"
+    },
+    "hotpot_shirley_temple": {
+      "title": "Shirley Temple",
+      "role": "gold"
+    },
+    "hotpot_the_hork_bajir_chronicles": {
+      "title": "The Hork-Bajir Chronicles",
+      "role": "gold"
+    }
+  }
+}

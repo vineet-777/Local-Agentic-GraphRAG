@@ -1,0 +1,290 @@
+[
+  {
+    "id": "sf_01",
+    "query": "Explain the scientific evidence regarding: ADAR1 binds to Dicer to cleave pre-miRNA.",
+    "raw_claim": "ADAR1 binds to Dicer to cleave pre-miRNA.",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "In this study, we investigated the interaction of the RNA editing mechanism with the RNA interference (RNAi) machinery and found that ADAR1 forms a complex with Dicer through direct protein-protein interaction. Most importantly, ADAR1 increases the maximum rate (Vmax) of pre-microRNA (miRNA) cleavage by Dicer and facilitates loading of miRNA onto RNA-induced silencing complexes, identifying a new role of ADAR1 in miRNA processing and RNAi mechanisms.",
+    "gold_doc_ids": [
+      "scifact_5953485"
+    ],
+    "gold_titles": [
+      "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing"
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "sf_02",
+    "query": "Explain the scientific evidence regarding: AIRE is expressed in some skin tumors.",
+    "raw_claim": "AIRE is expressed in some skin tumors.",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "We report that autoimmune regulator (Aire), a transcriptional regulator, is inducibly expressed in human and mouse tumor keratinocytes in a K17-dependent manner and is required for timely onset of Gli2-induced skin tumorigenesis in mice.",
+    "gold_doc_ids": [
+      "scifact_12580014"
+    ],
+    "gold_titles": [
+      "Keratin-dependent regulation of Aire and gene expression in skin tumor keratinocytes"
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "sf_03",
+    "query": "Explain the scientific evidence regarding: ALDH1 expression is associated with poorer prognosis in breast cancer.",
+    "raw_claim": "ALDH1 expression is associated with poorer prognosis in breast cancer.",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "In a series of 577 breast carcinomas, expression of ALDH1 detected by immunostaining correlated with poor prognosis.",
+    "gold_doc_ids": [
+      "scifact_45638119"
+    ],
+    "gold_titles": [
+      "ALDH1 is a marker of normal and malignant human mammary stem cells and a predictor of poor clinical outcome."
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "sf_04",
+    "query": "Explain the scientific evidence regarding: APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+    "raw_claim": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "Using human neurons derived from induced pluripotent stem cells that expressed apolipoprotein E4 (ApoE4), a variant of the APOE gene product and the major genetic risk factor for AD, we demonstrated that ApoE4-expressing neurons had higher levels of tau phosphorylation, unrelated to their increased production of amyloid-β (Aβ) peptides, and that they displayed GABAergic neuron degeneration.",
+    "gold_doc_ids": [
+      "scifact_4709641"
+    ],
+    "gold_titles": [
+      "Gain of toxic Apolipoprotein E4 effects in Human iPSC-Derived Neurons Is Ameliorated by a Small-Molecule Structure Corrector"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "sf_05",
+    "query": "Explain the scientific evidence regarding: Antibiotic induced alterations in the gut microbiome reduce resistance against Clostridium difficile",
+    "raw_claim": "Antibiotic induced alterations in the gut microbiome reduce resistance against Clostridium difficile",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "Antibiotics can have significant and long-lasting effects on the gastrointestinal tract microbiota, reducing colonization resistance against pathogens including Clostridium difficile. Our results indicate that antibiotic-mediated alteration of the gut microbiome converts the global metabolic profile to one that favours C. difficile germination and growth.",
+    "gold_doc_ids": [
+      "scifact_6372244"
+    ],
+    "gold_titles": [
+      "Antibiotic-induced shifts in the mouse gut microbiome and metabolome increase susceptibility to Clostridium difficile infection"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "sf_06",
+    "query": "Explain the scientific evidence regarding: Asymptomatic visual impairment screening in elderly populations does not lead to improved vision.",
+    "raw_claim": "Asymptomatic visual impairment screening in elderly populations does not lead to improved vision.",
+    "dataset": "scifact",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "The inclusion of a visual screening component in the assessment did not result in improvements in self reported visual problems (pooled odds ratio 1.04:95% confidence interval 0.89 to 1.22). CONCLUSIONS Screening of asymptomatic older people in the community is not justified on present evidence.",
+    "gold_doc_ids": [
+      "scifact_26016929"
+    ],
+    "gold_titles": [
+      "Effectiveness of screening older people for impaired vision in community setting: systematic review of evidence from randomised controlled trials."
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_01",
+    "query": "Were Scott Derrickson and Ed Wood of the same nationality?",
+    "hotpot_id": "5a8b57f25542995d1e6f1371",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_comparison",
+    "expected_route": "graph",
+    "expected_answer": "yes",
+    "gold_doc_ids": [
+      "hotpot_scott_derrickson",
+      "hotpot_ed_wood"
+    ],
+    "gold_titles": [
+      "Scott Derrickson",
+      "Ed Wood"
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_02",
+    "query": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+    "hotpot_id": "5a8c7595554299585d9e36b6",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_bridge",
+    "expected_route": "graph",
+    "expected_answer": "Chief of Protocol",
+    "gold_doc_ids": [
+      "hotpot_kiss_and_tell_1945_film",
+      "hotpot_shirley_temple"
+    ],
+    "gold_titles": [
+      "Kiss and Tell (1945 film)",
+      "Shirley Temple"
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_03",
+    "query": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+    "hotpot_id": "5a85ea095542994775f606a8",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_bridge",
+    "expected_route": "graph",
+    "expected_answer": "Animorphs",
+    "gold_doc_ids": [
+      "hotpot_the_hork_bajir_chronicles",
+      "hotpot_animorphs"
+    ],
+    "gold_titles": [
+      "The Hork-Bajir Chronicles",
+      "Animorphs"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_04",
+    "query": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+    "hotpot_id": "5adbf0a255429947ff17385a",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_comparison",
+    "expected_route": "graph",
+    "expected_answer": "no",
+    "gold_doc_ids": [
+      "hotpot_laleli_mosque",
+      "hotpot_esma_sultan_mansion"
+    ],
+    "gold_titles": [
+      "Laleli Mosque",
+      "Esma Sultan Mansion"
+    ],
+    "ablation": true,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_05",
+    "query": "The director of the romantic comedy \"Big Stone Gap\" is based in what New York city?",
+    "hotpot_id": "5a8e3ea95542995a26add48d",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_bridge",
+    "expected_route": "graph",
+    "expected_answer": "Greenwich Village, New York City",
+    "gold_doc_ids": [
+      "hotpot_big_stone_gap_film",
+      "hotpot_adriana_trigiani"
+    ],
+    "gold_titles": [
+      "Big Stone Gap (film)",
+      "Adriana Trigiani"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "hp_06",
+    "query": "Are Local H and For Against both from the United States?",
+    "hotpot_id": "5a8db19d5542994ba4e3dd00",
+    "dataset": "hotpotqa",
+    "query_type": "multi_hop_comparison",
+    "expected_route": "graph",
+    "expected_answer": "yes",
+    "gold_doc_ids": [
+      "hotpot_local_h",
+      "hotpot_for_against"
+    ],
+    "gold_titles": [
+      "Local H",
+      "For Against"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "loc_01",
+    "query": "What quantized LLM model, embedding model, and VRAM context length limit does Local GraphRAG configure for LM Studio?",
+    "dataset": "local_report",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "Local GraphRAG uses gemma-4-e4b with Q4_K_M GGUF quantization (~3GB) and nomic-embed-text-v1.5 (~250MB), with context length capped at 4096 tokens for the AMD Radeon RX 6500M 4GB VRAM GPU.",
+    "gold_doc_ids": [
+      "local_report_docx"
+    ],
+    "gold_titles": [
+      "Local GraphRAG - Project Report.docx"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "loc_02",
+    "query": "What are the four nodes in the Local GraphRAG LangGraph state machine and what role does each perform?",
+    "dataset": "local_report",
+    "query_type": "factual",
+    "expected_route": "vector",
+    "expected_answer": "The four LangGraph nodes are classify_query to route queries between vector and graph paths, retrieve_vector to search ChromaDB chunks, retrieve_graph to traverse the JSON knowledge graph, and generate_answer to synthesize the grounded response.",
+    "gold_doc_ids": [
+      "local_report_docx"
+    ],
+    "gold_titles": [
+      "Local GraphRAG - Project Report.docx"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "loc_03",
+    "query": "How do LM Studio, LangGraph, ChromaDB, and the JSON knowledge graph interact across the Local GraphRAG query pipeline?",
+    "dataset": "local_report",
+    "query_type": "relational",
+    "expected_route": "graph",
+    "expected_answer": "LM Studio serves the query router, answer synthesiser, and embedding generator locally on localhost:1234, while LangGraph orchestrates classify_query to route factual questions to ChromaDB vector similarity search (TOP_K=5) or relational questions to JSON knowledge graph BFS traversal (max 2 hops) before generate_answer synthesizes a grounded answer.",
+    "gold_doc_ids": [
+      "local_report_docx"
+    ],
+    "gold_titles": [
+      "Local GraphRAG - Project Report.docx"
+    ],
+    "ablation": false,
+    "is_negative_oos": false
+  },
+  {
+    "id": "oos_01",
+    "query": "What is the orbital eccentricity and measured surface gravity of Exoplanet Kepler-186f?",
+    "dataset": "negative_oos",
+    "query_type": "negative_oos",
+    "expected_route": "vector",
+    "expected_answer": "I don't have enough information in the provided documents to answer this.",
+    "gold_doc_ids": [],
+    "gold_titles": [],
+    "ablation": false,
+    "is_negative_oos": true
+  },
+  {
+    "id": "oos_02",
+    "query": "Which stadium hosted the 1998 FIFA World Cup final and what was the exact halftime score?",
+    "dataset": "negative_oos",
+    "query_type": "negative_oos",
+    "expected_route": "vector",
+    "expected_answer": "I don't have enough information in the provided documents to answer this.",
+    "gold_doc_ids": [],
+    "gold_titles": [],
+    "ablation": false,
+    "is_negative_oos": true
+  }
+]

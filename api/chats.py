@@ -4,14 +4,22 @@ import json
 import sqlite3
 import time
 import uuid
+from contextlib import closing
 
 from api.auth import AUTH_DB_PATH
 
 
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(AUTH_DB_PATH, timeout=10)
+    conn.execute("PRAGMA busy_timeout = 10000")
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
 def initialize_chat_store() -> None:
     """Create conversation and message tables in the local auth store."""
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
+        connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(
             """
             CREATE TABLE IF NOT EXISTS conversations (
@@ -40,8 +48,7 @@ def create_conversation(user_id: int, title: str) -> dict:
     """Create a conversation for a user and return its public fields."""
     now = int(time.time())
     conversation_id = uuid.uuid4().hex
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         connection.execute(
             """
             INSERT INTO conversations (id, user_id, title, created_at, updated_at)
@@ -54,8 +61,7 @@ def create_conversation(user_id: int, title: str) -> dict:
 
 def list_conversations(user_id: int, limit: int = 100) -> list[dict]:
     """List a user's conversations, newest activity first."""
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
             """
@@ -72,8 +78,7 @@ def list_conversations(user_id: int, limit: int = 100) -> list[dict]:
 
 def get_conversation_with_messages(user_id: int, conversation_id: str) -> dict | None:
     """Return a conversation and its messages only when owned by the user."""
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         connection.row_factory = sqlite3.Row
         conversation = connection.execute(
             """
@@ -113,8 +118,7 @@ def get_conversation_with_messages(user_id: int, conversation_id: str) -> dict |
 def rename_conversation(user_id: int, conversation_id: str, title: str) -> dict | None:
     """Rename a user's conversation and return its public fields."""
     now = int(time.time())
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         cursor = connection.execute(
             """
             UPDATE conversations
@@ -130,13 +134,12 @@ def rename_conversation(user_id: int, conversation_id: str, title: str) -> dict 
             "SELECT id, title, updated_at FROM conversations WHERE id = ? AND user_id = ?",
             (conversation_id, user_id),
         ).fetchone()
-    return dict(zip(("id", "title", "updated_at"), row))
+    return dict(zip(("id", "title", "updated_at"), row, strict=True))
 
 
 def delete_conversation(user_id: int, conversation_id: str) -> bool:
     """Delete a conversation only when it belongs to the user."""
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         cursor = connection.execute(
             "DELETE FROM conversations WHERE id = ? AND user_id = ?",
             (conversation_id, user_id),
@@ -154,8 +157,7 @@ def append_message(
     """Append a message to an owned conversation and update its activity."""
     now = int(time.time())
     trace_json = json.dumps(trace, ensure_ascii=False) if trace is not None else None
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
-        connection.execute("PRAGMA foreign_keys = ON")
+    with closing(_connect()) as connection, connection:
         exists = connection.execute(
             "SELECT 1 FROM conversations WHERE id = ? AND user_id = ?",
             (conversation_id, user_id),

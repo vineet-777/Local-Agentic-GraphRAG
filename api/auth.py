@@ -4,6 +4,7 @@ import hashlib
 import secrets
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 
 from argon2 import PasswordHasher
@@ -23,10 +24,17 @@ class UserAlreadyExistsError(Exception):
     """Raised when a signup email is already registered."""
 
 
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(AUTH_DB_PATH, timeout=10)
+    conn.execute("PRAGMA busy_timeout = 10000")
+    return conn
+
+
 def initialize_auth_store() -> None:
     """Create the local user and session tables if they do not exist."""
     Path(AUTH_DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+    with closing(_connect()) as connection, connection:
+        connection.execute("PRAGMA journal_mode = WAL")
         connection.execute("PRAGMA foreign_keys = ON")
         connection.executescript(
             """
@@ -61,7 +69,7 @@ def create_user(email: str, name: str, password: str) -> dict:
     normalized_email = email.strip().lower()
     password_hash = _password_hasher.hash(password)
     try:
-        with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+        with closing(_connect()) as connection, connection:
             connection.row_factory = sqlite3.Row
             cursor = connection.execute(
                 "INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)",
@@ -77,7 +85,7 @@ def create_user(email: str, name: str, password: str) -> dict:
 
 
 def authenticate_user(email: str, password: str) -> dict | None:
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+    with closing(_connect()) as connection, connection:
         connection.row_factory = sqlite3.Row
         row = connection.execute(
             "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
@@ -100,7 +108,7 @@ def create_session(user_id: int) -> tuple[str, int]:
     now = int(time.time())
     expires_at = now + SESSION_TTL_SECONDS
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+    with closing(_connect()) as connection, connection:
         connection.execute(
             "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
             (token_hash, user_id, expires_at, now),
@@ -111,7 +119,7 @@ def create_session(user_id: int) -> tuple[str, int]:
 
 def get_user_for_token(token: str) -> dict | None:
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+    with closing(_connect()) as connection, connection:
         connection.row_factory = sqlite3.Row
         row = connection.execute(
             """
@@ -127,7 +135,7 @@ def get_user_for_token(token: str) -> dict | None:
 
 def revoke_session(token: str) -> None:
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    with sqlite3.connect(AUTH_DB_PATH, timeout=10) as connection:
+    with closing(_connect()) as connection, connection:
         connection.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
 
 
