@@ -1,6 +1,6 @@
 # Table 7.3: Actual Performance Measurements
 
-Generated UTC: `2026-11-25T21:10:50.936930+00:00` | Measurement Mode: `live_measurement`
+Generated UTC: `2026-12-05T10:19:21.167579+00:00` | Measurement Mode: `live_measurement`
 
 | Section | Metric / Configuration | Measured Value |
 |---|---|---|
@@ -27,7 +27,8 @@ Generated UTC: `2026-11-25T21:10:50.936930+00:00` | Measurement Mode: `live_meas
 | 7.3(d) Retrieval & QA Quality | Graph Entity Coverage | 0.7500 (n=4 graph queries) |
 | 7.3(d) Retrieval & QA Quality | QA Accuracy (Non-OOS) | Token-F1=0.2002; Contains-EM=33.33%; Exact-EM=0.00% |
 | 7.3(d) Retrieval & QA Quality | Negative OOS Refusal Rate | 100.00% (n=2) |
-| 7.3(d) Retrieval & QA Quality | RAGAS Evaluation | Status=ok; Faith=N/A (Not Run), Rel=0.8964, CPrec=N/A (Not Run), CRec=0.7778 |
+| 7.3(d) Retrieval & QA Quality | RAGAS Evaluation | Status=ok; Faith=0.9367, Rel=0.6806, CPrec=0.6894, CRec=0.8000 |
+| 7.3(d) Retrieval & QA Quality | Human Ground-Truth Audit | Triple Prec=0.9000 (n=50); Human P@5=0.2941 (n=17) |
 | 7.3(e) Ablation (6 Queries) | Vector-Only | Overall F1=0.1817 / Contains=0.5000; SciFact F1=0.2963; HotpotQA F1=0.0671; p50=24.82 s |
 | 7.3(e) Ablation (6 Queries) | Graph-Only | Overall F1=0.1117 / Contains=0.1667; SciFact F1=0.2123; HotpotQA F1=0.0111; p50=34.90 s |
 | 7.3(e) Ablation (6 Queries) | Auto-Routed | Overall F1=0.1917 / Contains=0.5000; SciFact F1=0.3260; HotpotQA F1=0.0575; p50=28.32 s |

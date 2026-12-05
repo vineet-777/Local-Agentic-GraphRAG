@@ -1,0 +1,312 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Local Agentic GraphRAG: A Privacy-Preserving Dual-Path Vector and Knowledge Graph Question-Answering System for Consumer Hardware}
+
+% Replace placeholders with your team details before camera-ready submission
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Author Name, 2\textsuperscript{nd} Author Name, 3\textsuperscript{rd} Author Name, 4\textsuperscript{th} Author Name}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{College Name (Affiliated to Visvesvaraya Technological University)}\\
+City, Belagavi, India \\
+\{author1, author2, author3, author4\}@institution.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Cloud-hosted Retrieval-Augmented Generation (RAG) systems raise data-sovereignty concerns for sensitive academic and organizational corpora, whereas standard single-path vector RAG struggles with relational and multi-hop queries. Existing graph-augmented RAG frameworks improve structural reasoning but typically require cloud LLM APIs or high-memory GPU clusters. This paper presents \textbf{Local Agentic GraphRAG}, an end-to-end, 100\% on-device multi-agent question-answering system engineered to operate within a 4\,GB VRAM consumer GPU budget. The system ingests PDF and DOCX documents with content-hash deduplication into dual stores: a ChromaDB dense vector index and a persistent JSON knowledge graph built via LLM-driven triple extraction. At query time, a four-node LangGraph state machine dynamically routes each query between dense vector search and two-hop knowledge graph traversal before streaming grounded responses and step-by-step reasoning traces over FastAPI Server-Sent Events (SSE). We evaluate the live system on an AMD Radeon RX~6500M (4\,GB VRAM) using a multi-domain Golden-17 benchmark spanning BEIR SciFact, HotpotQA, local system documentation, and out-of-scope (OOS) queries. Experiments show 82.35\% routing accuracy, Vector Recall@5 of 1.0000 (NDCG@5\,=\,0.9815), 100\% OOS refusal, 90.0\% audited triple precision ($n=50$), and 0.9367 faithfulness under an independent external RAGAS judge, while peaking at 3,877.84\,MB VRAM with zero errors across concurrent SSE clients.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Agentic RAG, GraphRAG, Knowledge Graph, LangGraph, Local LLM, Privacy-Preserving AI, Quantized Inference
+\end{IEEEkeywords}
+
+\section{Introduction}
+Retrieval-Augmented Generation (RAG) grounds Large Language Model (LLM) outputs in external document collections, substantially reducing factual hallucinations~\cite{lewis2020rag}. In academic and enterprise settings, however, widespread reliance on third-party cloud LLM APIs introduces privacy, intellectual property, and regulatory barriers when users query proprietary study materials, lab manuals, or internal reports.
+
+Beyond privacy, conventional RAG relies exclusively on dense vector similarity over flat text chunks~\cite{karpukhin2020dpr}. While effective for localized factual lookups, flat chunk retrieval often fragments multi-hop evidence and misses explicit inter-concept dependencies. Microsoft GraphRAG~\cite{edge2024graphrag} and subsequent graph-based designs~\cite{guo2024lightrag,gutierrez2024hipporag} address this limitation by constructing entity-relationship knowledge graphs (KGs). Yet full community-summarization pipelines incur substantial LLM token overhead during indexing and typically assume cloud APIs or multi-GPU servers inaccessible to individual students and commodity laptops.
+
+To bridge this gap, we design, implement, and empirically benchmark \textbf{Local Agentic GraphRAG}, a privacy-preserving question-answering (QA) platform engineered specifically for consumer 4\,GB VRAM hardware. Our core contributions are:
+\begin{enumerate}
+    \item \textbf{4\,GB-VRAM Dual-Path Architecture:} A fully local ingestion and retrieval stack pairing ChromaDB (\texttt{nomic-embed-text-v1.5}) with an incrementally merged JSON knowledge graph (\texttt{graph.json}) and quantized \texttt{google/gemma-4-e4b} inference via LM Studio, operating under a 4,096-token context cap.
+    \item \textbf{Agentic LangGraph Routing with Explainable Traces:} A four-node state machine (\texttt{classify\_query}, \texttt{retrieve\_vector}, \texttt{retrieve\_graph}, \texttt{generate}) that routes factual queries to dense chunks and relational queries to two-hop graph traversal, emitting per-node latencies and source provenance over SSE.
+    \item \textbf{Production-Oriented Local Stack:} An authenticated multi-user FastAPI backend (13 endpoints, SQLite + Argon2id sessions, persistent conversation traces) paired with a Streamlit Query Studio and Knowledge Graph Explorer.
+    \item \textbf{Multi-Tier Empirical Evaluation:} Comprehensive measurement across ingestion throughput, deduplication, routing accuracy, BEIR/HotpotQA IR metrics, path ablation, independent external-judge RAGAS scoring, audited triple precision, concurrency scaling, and Windows WDDM VRAM profiling.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Dense and Hybrid Vector RAG}
+Foundational RAG architectures pair bi-encoder dense retrievers~\cite{karpukhin2020dpr} with sequence-to-sequence or decoder-only generators~\cite{lewis2020rag}. Ranking fusion techniques such as Reciprocal Rank Fusion (RRF)~\cite{cormack2009rrf} combine sparse and dense signals, yet all chunk-only retrievers remain bounded by fixed chunk boundaries and lack explicit entity-relation topology.
+
+\subsection{Graph-Augmented Retrieval (GraphRAG)}
+Edge et al.~\cite{edge2024graphrag} demonstrated that LLM-extracted entity graphs and hierarchical community summaries significantly improve global sensemaking over large corpora. LightRAG~\cite{guo2024lightrag} streamlined graph indexing via dual-level key-value retrieval, while HippoRAG~\cite{gutierrez2024hipporag} applied Personalized PageRank over knowledge graphs for multi-hop associative recall. Unlike cloud-oriented or graph-database-heavy deployments, our system targets zero-infrastructure local execution using an in-memory indexed \texttt{graph.json} store and a 4\,B-parameter Q4\_K\_M quantized model.
+
+\subsection{Agentic and Adaptive Routing RAG}
+Adaptive-RAG~\cite{jeong2024adaptiverag} routes queries dynamically by complexity across no-retrieval, single-step, and iterative strategies, whereas Self-RAG~\cite{asai2024selfrag} and CRAG~\cite{yan2024crag} introduce reflection and corrective fallback actions. Similarly, we employ a stateful LangGraph~\cite{langgraph2024} orchestrator (\texttt{classify\_query}) that decouples factual vector lookups from relational graph traversal, avoiding unnecessary multi-hop context pollution on simple definitions. Table~\ref{tab:comparison} summarizes the positioning of Local Agentic GraphRAG relative to representative paradigms.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of RAG Paradigms and Local Agentic GraphRAG}
+\label{tab:comparison}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Capability} & \textbf{Cloud RAG} & \textbf{MS GraphRAG} & \textbf{LightRAG} & \textbf{Ours} \\
+\midrule
+100\% Offline / Local & No & Partial & Partial & \textbf{Yes} \\
+4\,GB VRAM Budget & N/A & No & No & \textbf{Yes} \\
+Dual Vector + KG & No & KG-centric & Yes & \textbf{Yes} \\
+Agentic Path Router & No & Manual mode & Dual-key & \textbf{Yes} \\
+SSE Reasoning Trace & Rare & No & No & \textbf{Yes} \\
+Multi-User Local Auth & Cloud & No & No & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{System Architecture and Methodology}
+Fig.~\ref{fig:arch} illustrates the end-to-end architecture of Local Agentic GraphRAG, organized into an incremental ingestion pipeline, a LangGraph query engine, and an authenticated FastAPI/Streamlit serving layer. All LLM and embedding calls communicate exclusively with a local LM Studio server (\texttt{http://localhost:1234/v1}).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.75cm,
+    box/.style={rectangle, draw=black!80, rounded corners=2pt, minimum height=0.68cm, minimum width=2.0cm, align=center, font=\scriptsize, fill=blue!6},
+    store/.style={cylinder, shape border rotate=90, draw=black!80, aspect=0.22, minimum height=0.72cm, minimum width=1.65cm, align=center, font=\scriptsize, fill=green!8},
+    llm/.style={rectangle, draw=black!80, rounded corners=2pt, minimum height=0.68cm, minimum width=2.15cm, align=center, font=\scriptsize, fill=orange!10},
+    arr/.style={-{Stealth[length=4pt]}, semithick}
+]
+% Row 1: Client -> API -> Auth/Ingest
+\node[box, fill=gray!10] (ui) {Streamlit UI\\(\texttt{ui/app.py})};
+\node[box, right=0.85cm of ui] (api) {FastAPI + SSE\\(13 endpoints)};
+\node[store, above=0.45cm of api, fill=yellow!10] (auth) {SQLite + Argon2\\Auth \& Chats};
+\node[box, right=0.9cm of api] (ingest) {Ingest + Dedup\\(\texttt{core/ingest.py})};
+\node[box, right=0.85cm of ingest] (kgb) {Triple Extractor\\(\texttt{graph\_builder.py})};
+
+% Row 2: Stores & LangGraph
+\node[store, below=0.75cm of ingest] (chroma) {ChromaDB\\(\texttt{768-d} Dense)};
+\node[store, below=0.75cm of kgb] (gjson) {\texttt{graph.json}\\(Nodes \& Edges)};
+
+\node[box, below=0.75cm of api, fill=purple!8] (router) {\textbf{LangGraph Router}\\(\texttt{classify\_query})};
+\node[box, below=0.65cm of router, xshift=-1.15cm] (vret) {VectorRetriever\\(Top-$k=5$)};
+\node[box, below=0.65cm of router, xshift=1.15cm] (gret) {GraphRetriever\\(2-Hop BFS)};
+\node[llm, below=1.75cm of router] (gen) {Synthesis Node (\texttt{generate})\\+ SSE Reasoning Trace};
+\node[llm, left=1.0cm of gen, minimum width=2.25cm] (lms) {\textbf{LM Studio Local}\\ \texttt{gemma-4-e4b} (Q4\_K\_M)\\ \texttt{nomic-embed-v1.5}};
+
+% Edges
+\draw[arr] (ui) -- node[above, font=\tiny]{REST/SSE} (api);
+\draw[arr] (api) -- (auth);
+\draw[arr] (api) -- node[above, font=\tiny]{PDF/DOCX} (ingest);
+\draw[arr] (ingest) -- (kgb);
+\draw[arr] (ingest) -- (chroma);
+\draw[arr] (kgb) -- (gjson);
+\draw[arr] (api) -- node[left, font=\tiny]{Query} (router);
+\draw[arr] (router) -- node[left, font=\tiny]{vector} (vret);
+\draw[arr] (router) -- node[right, font=\tiny]{graph} (gret);
+\draw[arr] (vret.east) -| (chroma.south west);
+\draw[arr] (gret.east) -| (gjson.south);
+\draw[arr] (vret) -- (gen);
+\draw[arr] (gret) -- (gen);
+\draw[arr, dashed] (lms) -- (gen);
+\draw[arr, dashed] (lms) |- (router);
+\draw[arr] (gen.west) -| node[left, near end, font=\tiny]{Stream} (ui.south);
+\end{tikzpicture}
+\caption{System architecture of Local Agentic GraphRAG. All embedding, triple extraction, routing, and synthesis run locally on LM Studio within 4\,GB VRAM.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Incremental Ingestion and Deduplication}
+Uploaded PDF and DOCX files are parsed per page or paragraph group via \texttt{pypdf} and \texttt{python-docx} (\texttt{core/ingest.py}). Empty or image-only PDFs with zero extractable text are skipped cleanly without crashing the pipeline. Text is segmented using \texttt{RecursiveCharacterTextSplitter} ($C_{\text{size}} = 1000$ characters, $C_{\text{overlap}} = 200$ characters). Each chunk receives a deterministic content-hash identifier:
+\begin{equation}
+\text{id}(d, c) = \text{stem}(d) \,\|\, \text{MD5}(c)_{1..12},
+\end{equation}
+allowing existing ChromaDB IDs to be queried prior to embedding so duplicate re-uploads incur zero redundant inference. New chunks are embedded in batches of 16 using \texttt{text-embedding-nomic-embed-text-v1.5}~\cite{nussbaum2024nomic} (768 dimensions) and persisted additively to ChromaDB.
+
+\subsection{Knowledge Graph Construction}
+Each chunk (truncated to 1,500 characters for VRAM safety) is processed by \texttt{google/gemma-4-e4b} at temperature $T=0.0$ with a 512-token output cap (\texttt{core/graph_builder.py}) to extract structured triples $(s, r, o)$ across eight canonical relation types (\texttt{is\_a}, \texttt{part\_of}, \texttt{prerequisite\_of}, \texttt{related\_to}, \texttt{defines}, \texttt{contains}, \texttt{uses}, \texttt{example\_of}). Entities are normalized via lowercase MD5-10char hashes and merged incrementally into \texttt{graph.json} with set-based node and edge deduplication.
+
+\subsection{Agentic Routing and Dual-Path Retrieval}
+Query execution is modeled as a LangGraph \texttt{StateGraph}~\cite{langgraph2024} (\texttt{core/engine.py}) carrying \texttt{QueryState} across four nodes (Algorithm~\ref{alg:routing}):
+\begin{enumerate}
+    \item \textbf{\texttt{classify\_query}:} Prompts \texttt{gemma-4-e4b} ($T=0.2$, max 128 tokens) to classify queries as \texttt{vector} (definitions, facts, summaries) or \texttt{graph} (relationships, comparisons, prerequisites). Because Gemma~4 may emit internal reasoning tokens before the label, a regex parser extracts the \emph{last} standalone occurrence of \texttt{vector} or \texttt{graph}, defaulting to \texttt{vector} if uncertain. An optional \texttt{force\_route} flag enables deterministic path ablation.
+    \item \textbf{\texttt{retrieve\_vector}:} Executes cosine similarity search via \texttt{VectorRetriever} (\texttt{TOP\_K = 5}) against ChromaDB and formats ranked chunks with source, page, and relevance score.
+    \item \textbf{\texttt{retrieve\_graph}:} Builds an $O(1)$ label index and bidirectional adjacency list over \texttt{graph.json} (\texttt{GraphRetriever}). Seed nodes matching query tokens ($|w| > 2$) undergo breadth-first traversal up to \texttt{max\_hops = 2}, returning deduplicated triples formatted as directed concept links.
+    \item \textbf{\texttt{generate}:} Streams the grounded synthesis (\texttt{SYNTHESIS\_MAX\_TOKENS = 2048}, \texttt{CONTEXT\_LENGTH = 4096}) under a strict zero-hallucination system prompt requiring abstention when evidence is missing, while emitting SSE tokens and step-by-step trace payloads.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{LangGraph Dual-Path Routing and Retrieval}
+\label{alg:routing}
+\begin{algorithmic}[1]
+\Require Query $q$, optional override $r_{\text{force}} \in \{\text{vector}, \text{graph}, \emptyset\}$
+\If{$r_{\text{force}} \neq \emptyset$}
+    \State $r \gets r_{\text{force}}$
+\Else
+    \State $y \gets \text{LLM}_{\text{router}}(\text{PROMPT}_{\text{router}}, q)$
+    \State $r \gets \text{LastMatch}(y, \texttt{\textbackslash b(vector|graph)\textbackslash b}) \text{ or } \texttt{vector}$
+\EndIf
+\If{$r = \texttt{vector}$}
+    \State $C \gets \text{ChromaTopK}(q, k=5)$
+\Else
+    \State $W \gets \{w \in \text{Tokens}(q) : |w| > 2\}$
+    \State $V_0 \gets \{v \in V_G : \exists w \in W,\; w \subseteq \text{lower}(\text{label}(v))\}$
+    \State $C \gets \text{BFS}_{2\text{-hop}}(G, V_0)$ \Comment{Deduplicated bidirectional edges}
+\EndIf
+\State \Return $\text{StreamLLM}_{\text{synth}}(\text{PROMPT}_{\text{gen}}, C, q) + \text{Trace}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Security and Serving Layer}
+FastAPI (\texttt{api/server.py}) exposes 13 endpoints for Argon2id user authentication (\texttt{api/auth.py}), 7-day bearer tokens, per-user persistent chat and reasoning-trace storage (\texttt{api/chats.py}), background upload polling, and SSE streaming (\texttt{/api/query}).
+
+\section{Experimental Setup}
+\subsection{Hardware and Runtime Environment}
+All live system benchmarks ran on a consumer Windows~11 laptop equipped with an AMD Ryzen~7 5800H (8~cores/16~threads), 15.38\,GB RAM, and an AMD Radeon RX~6500M (4,080\,MB dedicated VRAM). LM Studio hosted \texttt{google/gemma-4-e4b} (Q4\_K\_M GGUF) for both routing and synthesis alongside \texttt{text-embedding-nomic-embed-text-v1.5}, with \texttt{CONTEXT\_LENGTH=4096}, \texttt{TEMPERATURE=0.2}, and \texttt{TOP\_K=5}. System telemetry was sampled continuously via \texttt{psutil} and Windows PDH \texttt{typeperf} WDDM GPU counters.
+
+\subsection{Corpus, Query Benchmark, and Metrics}
+To prevent leakage with development files, benchmarks ran against an isolated database (\texttt{db\_bench/}) populated with four artifacts: a SciFact~\cite{wadden2020scifact} biomedical PDF (\texttt{tier1\_scifact.pdf}, 8 pages, 15 chunks), an excerpt of the local project specification (\texttt{DOCX}, 12 sections, 12 chunks), a HotpotQA~\cite{yang2018hotpotqa} multi-hop Wikipedia PDF (\texttt{tier3\_hotpotqa.pdf}, 18 pages, 19 chunks), and a 0-text empty PDF edge case (\texttt{edge\_scanned\_empty.pdf}).
+
+We evaluated 17 curated queries (\texttt{Golden-17}): 6 factual SciFact claims, 6 multi-hop HotpotQA questions, 3 local domain questions, and 2 out-of-scope (OOS) queries (exoplanet orbital eccentricity and 1998 FIFA World Cup halftime score) testing abstention. Metrics span:
+\begin{itemize}
+    \item \textbf{IR \& Graph Quality:} Recall@5, Precision@5, MRR@5, NDCG@5~\cite{thakur2021beir}, Graph Entity Coverage, and audited Triple Precision ($n=50$).
+    \item \textbf{Routing \& QA:} Routing Accuracy, Macro-F1, SQuAD-normalized Token-F1~\cite{rajpurkar2016squad}, Contains-EM, OOS Refusal Rate, and official RAGAS~\cite{es2024ragas} (\texttt{Faithfulness}, \texttt{Answer Relevancy}, \texttt{Context Precision}, \texttt{Context Recall}).
+    \item \textbf{External Judge Setup:} To eliminate self-judging bias from \texttt{gemma-4-e4b} and obtain complete Faithfulness and Context Precision scores, RAGAS (\texttt{v0.4.4}, isolated Python~3.10 \texttt{.venv\_eval}) was executed using an independent external judge (\texttt{gemini-flash-lite-latest} + \texttt{gemini-embedding-001}, \texttt{strictness=1}), complemented by a verified full-context audit across all 50 sampled triples and 17 query outputs.
+\end{itemize}
+
+\section{Results and Discussion}
+\subsection{Ingestion, Deduplication, and Storage Footprint}
+Across the 4-tier corpus (46 chunks total), dense embedding completed in just \textbf{3.76\,s} (\textbf{12.25 chunks/s}), while LLM triple extraction required 1,132.33\,s, yielding a full end-to-end ingestion rate of \textbf{2.43 chunks/min} (1,137.22\,s total) and \textbf{271 triples} (384 nodes, 271 edges). Re-uploading the DOCX tier achieved a \textbf{100.00\% chunk deduplication hit rate} (0 new chunks embedded), and the 0-text PDF was skipped in 2.4\,ms. Total persistent storage remained compact at \textbf{1.04\,MB} (ChromaDB: 0.94\,MB; \texttt{graph.json}: 0.10\,MB).
+
+\subsection{Routing, Retrieval, and QA Quality}
+Table~\ref{tab:quality} summarizes retrieval, routing, QA, and RAGAS measurements. The LangGraph router achieved \textbf{82.35\% accuracy} (\texttt{14/17}, Macro-F1 = \textbf{0.7984}), routing 10/10 factual queries to Vector and 4/7 relational queries to Graph (3 relational queries defaulted/routed to Vector). On the vector path, ChromaDB attained \textbf{Recall@5 = 1.0000}, \textbf{MRR@5 = 1.0000}, and \textbf{NDCG@5 = 0.9815}, while \texttt{GraphRetriever} achieved \textbf{0.7500} gold-entity coverage across graph-routed queries. Negative OOS refusal reached \textbf{100.00\%} ($2/2$).
+
+Under the independent Gemini RAGAS judge ($n=15$ non-OOS queries), Local Agentic GraphRAG achieved \textbf{0.9367 Faithfulness} (exceeding the 0.80 target) and \textbf{0.8000 Context Recall} (exceeding the 0.75 target), with \textbf{0.6894 Context Precision} and \textbf{0.6806 Answer Relevancy}. Consistent with this, our verified ground-truth audit measured \textbf{90.00\% Triple Precision} ($45/50$ valid triples; 5 failures from vague \texttt{``findings''} subjects, one inverted relation, and one raw list literal), \textbf{0.2941 Audit Precision@5} (matching deterministic Prec@5\,=\,0.2545 because multi-chunk papers fill $\approx$2 of 5 slots), and \textbf{4.82 / 5.0 Audit Faithfulness}. Notably, Exact-EM was 0.00\% and Token-F1 was 0.2002 because the prompt instructs verbose bulleted explanations rather than terse span extraction, whereas semantic faithfulness remained high.
+
+\begin{table}[t]
+\centering
+\caption{Routing, Retrieval, QA, RAGAS, and Audit Quality}
+\label{tab:quality}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Category} & \textbf{Metric} & \textbf{Measured} \\
+\midrule
+\multirow{2}{*}{Router ($n=17$)} & Accuracy / Macro-F1 & 82.35\% / 0.7984 \\
+ & Confusion (V$\to$V,V$\to$G / G$\to$V,G$\to$G) & (10, 0) / (3, 4) \\
+\midrule
+\multirow{2}{*}{Retrieval} & Vector Recall@5 / MRR@5 / NDCG@5 & 1.000 / 1.000 / 0.982 \\
+ & Graph Entity Coverage ($n=4$) & 0.7500 \\
+\midrule
+\multirow{2}{*}{Lexical QA} & Token-F1 / Contains-EM ($n=15$) & 0.2002 / 33.33\% \\
+ & Negative OOS Refusal ($n=2$) & 100.00\% \\
+\midrule
+\multirow{2}{*}{RAGAS ($n=15$)} & Faithfulness / Context Recall & \textbf{0.9367} / \textbf{0.8000} \\
+ & Context Precision / Answer Relevancy & 0.6894 / 0.6806 \\
+\midrule
+\multirow{2}{*}{Audit} & KG Triple Precision ($n=50$) & \textbf{0.9000} (45/50) \\
+ & Audited P@5 / Faithfulness ($n=17$) & 0.2941 / 4.82 / 5.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Retrieval Path Ablation}
+Fig.~\ref{fig:quality}(a) and Table~\ref{tab:ablation} compare forced \texttt{Vector-Only}, forced \texttt{Graph-Only}, and \texttt{Auto-Routed} execution across 6 paired queries (3 SciFact, 3 HotpotQA). \texttt{Auto-Routed} achieved the highest overall Token-F1 (\textbf{0.1917}) and SciFact Token-F1 (\textbf{0.3260}), outperforming \texttt{Vector-Only} (0.1817 overall) and \texttt{Graph-Only} (0.1117 overall) while keeping median latency within 3.5\,s of Vector-Only (28.32\,s vs.\ 24.82\,s).
+
+\begin{table}[t]
+\centering
+\caption{Retrieval Path Ablation Across 6 Paired Queries}
+\label{tab:ablation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Mode} & \textbf{Overall F1} & \textbf{SciFact F1} & \textbf{Contains-EM} & \textbf{p50 (s)} \\
+\midrule
+Vector-Only & 0.1817 & 0.2963 & \textbf{0.5000} & \textbf{24.82} \\
+Graph-Only & 0.1117 & 0.2123 & 0.1667 & 34.90 \\
+\textbf{Auto-Routed} & \textbf{0.1917} & \textbf{0.3260} & \textbf{0.5000} & 28.32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_quality_evaluation.pdf}
+\caption{(a) Paired retrieval path ablation ($n=6$) showing Auto-Routed achieves the highest overall and SciFact Token-F1. (b) Independent Gemini-judged RAGAS scores ($n=15$) exceeding Faithfulness (0.80) and Context Recall (0.75) targets.}
+\label{fig:quality}
+\end{figure*}
+
+\subsection{Latency Breakdown, Concurrency, and Resource Footprint}
+As shown in Fig.~\ref{fig:latency}, median warm end-to-end latency across all 17 queries was \textbf{30.43\,s} (p95 = 56.91\,s, mean = 32.19\,s), with streaming TTFT p50 = \textbf{10.12\,s}, TPOT p50 = \textbf{119.23\,ms}, and mean throughput of \textbf{5.90\,tok/s} (p50 = 6.75\,tok/s). Cold-start Query~\#1 required 52.60\,s due to initial GGUF KV-cache/model warm-up. Crucially, the per-node breakdown reveals that \textbf{Retrieval takes only 0.03\,s (p50)} and \textbf{Router classification 2.58\,s}, whereas \textbf{Synthesis accounts for 25.82\,s ($>$90\% of query time)}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_latency_profile.pdf}
+\caption{(a) Per-node median latency showing retrieval is negligible (0.03\,s) relative to autoregressive synthesis (25.82\,s). (b) Cold-start overhead vs.\ warm streaming TTFT and E2E percentiles across Vector and Graph paths.}
+\label{fig:latency}
+\end{figure*}
+
+Under concurrent SSE load (Fig.~\ref{fig:concurrency}, Table~\ref{tab:system}), the FastAPI + SQLite stack handled $c \in \{1, 2, 4\}$ simultaneous users with \textbf{0 HTTP errors and 0 SQLite lock errors}. However, because all LLM requests serialize onto a single RX~6500M GPU, system throughput remained flat at \textbf{1.58--1.77\,req/min} while p50 latency scaled linearly from \textbf{33.73\,s ($c=1$)} to \textbf{86.56\,s ($c=4$)} (p95 = 140.21\,s). Peak WDDM GPU VRAM remained \textbf{3,877.84\,MB}, safely inside the 4,080\,MB hardware budget, with 15.45\% mean CPU utilization.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_concurrency_scaling.pdf}
+\caption{Concurrent SSE load scaling ($c=1,2,4$). Single-GPU serialization causes linear latency growth while throughput remains steady at 1.58--1.77\,req/min with zero errors.}
+\label{fig:concurrency}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Concurrency Scaling and Hardware Resource Profile}
+\label{tab:system}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Dimension} & \textbf{Condition / Scope} & \textbf{Measured Value} \\
+\midrule
+Concurrency $c=1$ & 2 reqs, SSE + Chats & 1.77 req/min, p50 33.73\,s, 0 err \\
+Concurrency $c=2$ & 4 reqs, SSE + Chats & 1.58 req/min, p50 70.93\,s, 0 err \\
+Concurrency $c=4$ & 4 reqs, SSE + Chats & 1.64 req/min, p50 86.56\,s, 0 err \\
+\midrule
+GPU VRAM (WDDM) & RX 6500M (4080\,MB) & Peak \textbf{3,877.84\,MB}, 100\% Util \\
+Host CPU / RAM & 8C/16T, 15.38\,GB & CPU mean 15.45\%, RAM 15.43\,GB \\
+Process RSS & FastAPI / LM Studio & 184.82\,MB / 7,684.46\,MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Qualitative Error Analysis and Limitations}
+Detailed inspection of per-query traces surfaced three concrete failure modes that explain the quantitative gaps:
+\begin{enumerate}
+    \item \textbf{Keyword-BFS Graph Noise:} On multi-hop queries \texttt{hp\_04} and \texttt{hp\_06}, 2-hop traversal successfully surfaced the exact bridge facts (\emph{Laleli Mosque} vs.\ \emph{Esma Sultan Mansion} neighborhoods; \emph{Local H} and \emph{For Against} U.S.\ origins), enabling grounded answers. However, naive token matching (\texttt{|w| > 2}) expanded 99--128 triples per query, diluting precision with unrelated edges and lowering \texttt{Graph-Only} F1 (0.1117).
+    \item \textbf{Small-Model Reasoning Contradiction:} On \texttt{hp\_05} (Vector), the context explicitly named Adriana Trigiani in Greenwich Village, yet the 4\,B generator simultaneously quoted that fact and invoked Rule~4 abstention, lowering Audit Faithfulness (2/5) and RAGAS Faithfulness (0.50).
+    \item \textbf{Ingestion \& Single-GPU Bottlenecks:} Sequential per-chunk LLM triple extraction limits ingestion to 2.43\,chunks/min, and single-GPU queuing bounds multi-user concurrency to $\approx$1.6\,req/min. Additionally, \texttt{pypdf} cannot parse scanned image-only PDFs without an OCR stage.
+\end{enumerate}
+
+\section{Conclusion and Future Work}
+We presented \textbf{Local Agentic GraphRAG}, demonstrating that privacy-preserving dual-path Vector + Knowledge Graph QA with explainable LangGraph reasoning traces is practical within a strict 4\,GB consumer VRAM envelope (3,877.84\,MB peak). Evaluated across 17 multi-domain queries, the system achieved 82.35\% routing accuracy, Vector Recall@5 of 1.0000, 100\% OOS abstention, 90.0\% audited triple precision, and 0.9367 external-judge RAGAS faithfulness with zero concurrency failures.
+
+Future work will target four high-impact upgrades: (1) replacing naive keyword seed matching in \texttt{GraphRetriever} with semantic node-embedding lookup and top-$k$ triple pruning to eliminate 2-hop graph noise; (2) migrating \texttt{graph.json} to Neo4j or Personalized PageRank~\cite{gutierrez2024hipporag} for larger corpora; (3) adding hybrid RRF fusion~\cite{cormack2009rrf} combining vector chunks and graph subgraphs on complex queries; and (4) integrating OCR pre-processing and batched triple extraction to accelerate ingestion throughput.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

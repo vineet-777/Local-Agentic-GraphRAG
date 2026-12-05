@@ -1,6 +1,6 @@
 # Local GraphRAG — Evaluation Summary
 
-**Status:** Live isolated benchmark evaluation (`2026-11-25T21:10:50.937576+00:00`).
+**Status:** Live isolated benchmark evaluation (`2026-12-05T10:19:21.168203+00:00`).
 
 ## Coverage Against Critical Missing Metrics (Project Report Table 0)
 
