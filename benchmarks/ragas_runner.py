@@ -12,6 +12,7 @@ def _build_ragas_components(
     judge_model: str,
     judge_api_key: str,
     embed_model: str,
+    answer_relevancy_strictness: int | None = None,
 ):
     """Instantiate RAGAS LLM, embeddings, and the 4 core metrics cleanly across ragas 0.2-0.4."""
     from ragas.metrics import (
@@ -54,9 +55,14 @@ def _build_ragas_components(
         llm = llm_factory(judge_model, client=sync_client)
         embeddings = RagasOpenAIEmbeddings(client=sync_client, model=embed_model)
 
+    strictness = (
+        answer_relevancy_strictness
+        if answer_relevancy_strictness is not None
+        else (1 if "generativelanguage.googleapis.com" in judge_base_url else 3)
+    )
     metrics = [
         Faithfulness(),
-        AnswerRelevancy(),
+        AnswerRelevancy(strictness=strictness),
         ContextPrecision(),
         ContextRecall(),
     ]
@@ -71,6 +77,8 @@ def run_ragas_evaluation(
     judge_api_key: str = "lm-studio",
     embed_model: str = "text-embedding-nomic-embed-text-v1.5",
     max_samples: int | None = None,
+    max_workers: int = 2,
+    answer_relevancy_strictness: int | None = None,
     dry_run: bool = False,
 ) -> dict:
     """Evaluate query_metrics.json using official RAGAS metrics and save JSON results."""
@@ -124,13 +132,14 @@ def run_ragas_evaluation(
         Path(output_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
         return result
 
-    from ragas import EvaluationDataset, evaluate
+    from ragas import EvaluationDataset, RunConfig, evaluate
 
     llm, embeddings, metrics = _build_ragas_components(
         judge_base_url=judge_base_url,
         judge_model=judge_model,
         judge_api_key=judge_api_key,
         embed_model=embed_model,
+        answer_relevancy_strictness=answer_relevancy_strictness,
     )
     eval_dataset = EvaluationDataset.from_list(dataset_items)
     eval_res = evaluate(
@@ -138,6 +147,7 @@ def run_ragas_evaluation(
         metrics=metrics,
         llm=llm,
         embeddings=embeddings,
+        run_config=RunConfig(max_workers=max_workers, max_retries=8, timeout=90),
         raise_exceptions=False,
     )
     df = eval_res.to_pandas()
@@ -194,6 +204,8 @@ def main() -> None:
     parser.add_argument("--judge-api-key", default="lm-studio")
     parser.add_argument("--embed-model", default="text-embedding-nomic-embed-text-v1.5")
     parser.add_argument("--max-samples", type=int, default=None)
+    parser.add_argument("--max-workers", type=int, default=2)
+    parser.add_argument("--strictness", type=int, default=None)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -205,6 +217,8 @@ def main() -> None:
         judge_api_key=args.judge_api_key,
         embed_model=args.embed_model,
         max_samples=args.max_samples,
+        max_workers=args.max_workers,
+        answer_relevancy_strictness=args.strictness,
         dry_run=args.dry_run,
     )
     print(json.dumps({"status": res["status"], "scores": res["scores"]}, indent=2))
